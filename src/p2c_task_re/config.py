@@ -160,6 +160,39 @@ class Package(BaseModel):
     canary: str
 
 
+class Build(BaseModel):
+    """S3. `rationale_ask` adds build.RATIONALE_ASK to every instruction's Answer format: benchmark-facing
+    wording, so it is off until the owner turns it on."""
+
+    model_config = STRICT
+
+    rationale_ask: bool
+
+
+class Critic(BaseModel):
+    """S5. `stem_blocking` lets the stem check fail a review (F5 and F7, a Question text that names what a
+    decision point decides, once per candidate, never fatally); off, its entries are only recorded. The one
+    failure uses a revision like any other S5 failure: on the last allowed version it drops the candidate."""
+
+    model_config = STRICT
+
+    stem_blocking: bool
+
+
+class Select(BaseModel):
+    model_config = STRICT
+
+    token_prefilter: float = Field(ge=0.0, le=1.0)
+    sibling_echo: float = Field(ge=0.0, le=1.0)
+    entailment_votes: int = Field(ge=1)
+
+
+class Facts(BaseModel):
+    model_config = STRICT
+
+    max_chars: int = Field(gt=0)
+
+
 class Candidate(BaseModel):
     model_config = STRICT
 
@@ -181,6 +214,12 @@ class V3Gate(BaseModel):
 
     fork_samples_per_model: int = Field(ge=1)
     fork_pass: int = Field(ge=1)
+
+
+class V4Gate(BaseModel):
+    model_config = STRICT
+
+    votes: int = Field(ge=1)
 
 
 class V5Gate(BaseModel):
@@ -210,8 +249,10 @@ class PriorOnlyGate(BaseModel):
 class Gates(BaseModel):
     model_config = STRICT
 
+    judge_samples: int = Field(ge=1)
     v2: V2Gate
     v3: V3Gate
+    v4: V4Gate
     v5: V5Gate
     difficulty: DifficultyGate
     prior_only: PriorOnlyGate
@@ -224,6 +265,10 @@ class Stages(BaseModel):
 
     grading: Grading
     package: Package
+    build: Build
+    critic: Critic
+    select: Select
+    facts: Facts
     candidate: Candidate
     gates: Gates
 
@@ -248,6 +293,12 @@ class Pilot(BaseModel):
 
     max_tasks: int = Field(ge=1)
     max_tasks_per_paper: int = Field(ge=1)
+    candidates_per_paper: int = Field(ge=1)
+    min_backward: int = Field(ge=0)
+    min_forward: int = Field(ge=0)
+    max_per_family: int = Field(ge=1)
+    families: list[Literal["F1", "F2", "F3", "F4", "F5", "F6", "F7"]] = Field(min_length=1)
+    exclude_targets: list[tuple[str, int]]  # (paper_id, triplet) the M0 hand-built tasks withhold, any family
     papers: list[str] = Field(min_length=1)
 
 

@@ -96,7 +96,7 @@
       "id": "d7",
       "section": "target engagement",
       "text": "Rules out the alternative that the catalytic inhibitor simply failed to reach PRMT7, citing that pre-treatment with it abolishes PROTAC-mediated PRMT7 degradation and so demonstrates target engagement inside cells.",
-      "points": 2,
+      "points": 3,
       "core": false,
       "capability": "control-logic",
       "step": 2,

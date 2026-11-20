@@ -1,6 +1,7 @@
-"""Tests for the `p2c-pipeline` console script and run.py (PLAN §10): the installed script composes the repo's
-configs from any folder, an eval run goes end to end offline, unbuilt stages fail before anything runs, and
-a run folder resumes by skipping what exists.
+"""Tests for the `p2c-pipeline` console script and run.py's stage list (PLAN §10): the installed script
+composes the repo's configs from any folder, an eval run goes end to end offline, unbuilt stages fail before
+anything runs, and a run folder resumes by skipping what exists. The candidate loop and the M1 stages are
+tested in tests/test_run_loop.py.
 
 The console-script tests run the real script in a subprocess with the API keys removed from its
 environment, so "offline" is checked rather than assumed. The run.py tests call `run_pipeline` directly.
@@ -30,7 +31,7 @@ REPO = Path(__file__).resolve().parents[1]
 EXAMPLES = REPO / "examples" / "tasks"
 PIPELINE = Path(sys.executable).parent / "p2c-pipeline"
 TASK_IDS = sorted(path.name for path in EXAMPLES.iterdir() if (path / "tests" / "rubric.json").exists())
-M1_STAGES = "select, facts, architect, build, critic, adversary, verify, difficulty, package, review"
+BUILT = "facts, select, candidates, package, review, evaluate"
 
 
 def pipeline(*args: str, cwd: Path = REPO) -> subprocess.CompletedProcess[str]:
@@ -85,11 +86,11 @@ def test_eval_with_nop_runs_end_to_end_offline(tmp_path: Path) -> None:
         assert read_json(trial / "grading.json")["status"] == "invalid_answer"
 
 
-def test_the_pilot_fails_fast_naming_the_m1_stages(tmp_path: Path) -> None:
+def test_the_full_run_fails_fast_naming_the_m2_audit(tmp_path: Path) -> None:
     run_dir = tmp_path / "run"
-    proc = pipeline("+experiment=pilot", f"hydra.run.dir={run_dir}")
+    proc = pipeline("+experiment=full", f"hydra.run.dir={run_dir}")
     assert proc.returncode == 1
-    assert f"not built yet (M1 adds {M1_STAGES}); built so far: evaluate" in proc.stdout
+    assert f"not built yet (M2 adds audit); built so far: {BUILT}" in proc.stdout
     assert "Traceback" not in proc.stdout + proc.stderr
     assert sorted(path.name for path in run_dir.iterdir()) == [".hydra", "pipeline.log"]  # Hydra's own
 
@@ -97,7 +98,7 @@ def test_the_pilot_fails_fast_naming_the_m1_stages(tmp_path: Path) -> None:
 def test_a_yaml_typo_stops_the_script_with_one_line_per_key(tmp_path: Path) -> None:
     configs = shutil.copytree(CONFIG_DIR, tmp_path / "configs")
     stages = configs / "stages" / "default.yaml"
-    typo = stages.read_text(encoding="utf-8").replace("judge_samples:", "judge_sampels:")
+    typo = stages.read_text(encoding="utf-8").replace("judge_samples: 3", "judge_sampels: 3")
     stages.write_text(typo, encoding="utf-8")
     proc = pipeline(
         "--config-path", str(configs), "+experiment=eval", "eval.dataset=examples/tasks",
@@ -115,17 +116,29 @@ def test_a_yaml_typo_stops_the_script_with_one_line_per_key(tmp_path: Path) -> N
 
 def test_stages_run_in_pipeline_order_whatever_the_config_order() -> None:
     names = [stage.name for stage in run.STAGES]
-    assert names.index("select") == 0 and names[-1] == "evaluate"
+    assert names == ["facts", "select", "candidates", "audit", "package", "review", "evaluate"]
     assert [stage.name for stage in run.planned_stages(["evaluate", "evaluate"])] == ["evaluate"]
+    planned = run.planned_stages(["review", "package", "select", "candidates", "facts"])
+    assert [stage.name for stage in planned] == ["facts", "select", "candidates", "package", "review"]
 
 
-def test_the_full_run_names_m2_for_the_audit() -> None:
-    with pytest.raises(PipelineError, match=r"M1 adds select, .*, package; M2 adds audit\)"):
+def test_the_pilot_is_built_and_the_full_run_waits_for_the_m2_audit() -> None:
+    pilot = compose_config("+experiment=pilot").run_stages
+    assert [stage.name for stage in run.planned_stages(pilot)] == pilot
+    with pytest.raises(PipelineError, match=r"\(M2 adds audit\); built so far: facts, select, candidates"):
         run.planned_stages(compose_config("+experiment=full").run_stages)
 
 
+@pytest.mark.parametrize("stage", ["facts", "select", "package", "review"])
+def test_the_pilot_stages_need_the_pilot_block(tmp_path: Path, stage: str) -> None:
+    cfg = compose_config(f"run_stages=[{stage}]")
+    with pytest.raises(PipelineError, match=r"need the `pilot` block: run with `\+experiment=pilot`"):
+        run.run_pipeline(cfg, tmp_path / "run")
+    assert not (tmp_path / "run").exists()
+
+
 def test_an_unknown_or_empty_stage_list_is_refused() -> None:
-    with pytest.raises(PipelineError, match="unknown stage.*evalute.*The stages, in order: select, facts"):
+    with pytest.raises(PipelineError, match="unknown stage.*evalute.*The stages, in order: facts, select"):
         run.planned_stages(["evalute"])
     with pytest.raises(PipelineError, match=r"\+experiment=eval"):
         run.planned_stages([])
@@ -215,6 +228,97 @@ def test_resuming_with_a_different_config_is_refused(tmp_path: Path) -> None:
     refused = r"different config \(changed: eval.k, stages.grading.judge_samples\)"
     with pytest.raises(PipelineError, match=refused):
         run.run_pipeline(changed, tmp_path)
+
+
+def older_snapshot(cfg: Config, path: Path, *, without: tuple[str, ...] = ("build", "critic")) -> str:
+    """Write the config.json of a run folder made before the `without` blocks of `stages` existed, as the
+    M1 pilot folders were (no stages.build, no stages.critic). Returns the text written."""
+    snapshot = cfg.model_dump(mode="json")
+    for block in without:
+        del snapshot["stages"][block]
+    path.write_text(json.dumps(snapshot, indent=2) + "\n", encoding="utf-8")
+    return path.read_text(encoding="utf-8")
+
+
+def test_a_run_folder_older_than_a_config_key_resumes_under_the_value_it_ran_with(tmp_path: Path) -> None:
+    assert run.ADDED_KEYS == {"stages.build.rationale_ask": False, "stages.critic.stem_blocking": False}
+    cfg, path = eval_config(), tmp_path / "config.json"
+    older_snapshot(cfg, path)
+    stored = read_json(path)
+    assert "build" not in stored["stages"] and "critic" not in stored["stages"]
+    assert run.changed_keys(stored, cfg.model_dump(mode="json")) == ["stages.build", "stages.critic"]
+    assert run.changed_keys(run.with_added_keys(stored), cfg.model_dump(mode="json")) == []
+    assert "build" not in stored["stages"]  # with_added_keys returns a copy
+
+    run.write_snapshot(cfg, path)  # both keys false, as the run behaved: not a change
+    stages = read_json(path)["stages"]  # and the rewritten snapshot carries the new keys
+    assert stages["build"] == {"rationale_ask": False} and stages["critic"] == {"stem_blocking": False}
+    assert read_json(path) == cfg.model_dump(mode="json")
+
+
+@pytest.mark.parametrize(
+    ("overrides", "changed"),
+    [
+        (["stages.build.rationale_ask=true"], "stages.build.rationale_ask"),
+        (["stages.critic.stem_blocking=true"], "stages.critic.stem_blocking"),
+        (
+            ["stages.build.rationale_ask=true", "stages.critic.stem_blocking=true"],
+            "stages.build.rationale_ask, stages.critic.stem_blocking",
+        ),
+    ],
+)
+def test_turning_a_new_key_on_is_a_change_to_an_older_run_folder(
+    tmp_path: Path, overrides: list[str], changed: str
+) -> None:
+    path = tmp_path / "config.json"
+    before = older_snapshot(eval_config(), path)
+    with pytest.raises(PipelineError, match=rf"different config \(changed: {changed}\)"):
+        run.write_snapshot(eval_config(*overrides), path)
+    assert path.read_text(encoding="utf-8") == before  # a refused resume rewrites nothing
+
+
+def test_a_key_missing_from_the_snapshot_that_is_not_an_added_key_is_still_a_change(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cfg, path = eval_config(), tmp_path / "config.json"
+    # A whole block, and one key of a block, that ADDED_KEYS does not name.
+    before = older_snapshot(cfg, path, without=("build", "critic", "facts"))
+    with pytest.raises(PipelineError, match=r"different config \(changed: stages.facts\)"):
+        run.write_snapshot(cfg, path)
+    assert path.read_text(encoding="utf-8") == before
+    snapshot = cfg.model_dump(mode="json")
+    del snapshot["stages"]["grading"]["judge_retries"]
+    path.write_text(json.dumps(snapshot), encoding="utf-8")
+    with pytest.raises(PipelineError, match=r"different config \(changed: stages.grading.judge_retries\)"):
+        run.write_snapshot(cfg, path)
+
+    # The same snapshot that resumes above is refused once a key is no longer listed: nothing but the
+    # constant excuses a missing key.
+    monkeypatch.setattr(run, "ADDED_KEYS", {"stages.build.rationale_ask": False})
+    older_snapshot(cfg, path)
+    with pytest.raises(PipelineError, match=r"different config \(changed: stages.critic\)"):
+        run.write_snapshot(cfg, path)
+
+
+def test_only_an_absent_key_is_read_as_its_older_value(tmp_path: Path) -> None:
+    """A key the snapshot holds keeps its stored value, a null block is not an absent one, and a
+    RESUMABLE change still passes next to the added keys."""
+    cfg, path = eval_config(), tmp_path / "config.json"
+    snapshot = cfg.model_dump(mode="json")
+    snapshot["stages"]["build"]["rationale_ask"] = True
+    assert run.with_added_keys(snapshot) == snapshot
+    path.write_text(json.dumps(snapshot), encoding="utf-8")
+    with pytest.raises(PipelineError, match=r"different config \(changed: stages.build.rationale_ask\)"):
+        run.write_snapshot(cfg, path)
+
+    snapshot["stages"]["build"] = None
+    path.write_text(json.dumps(snapshot), encoding="utf-8")
+    with pytest.raises(PipelineError, match=r"different config \(changed: stages.build\)"):
+        run.write_snapshot(cfg, path)
+
+    older_snapshot(cfg, path)
+    run.write_snapshot(cfg.model_copy(update={"budget_usd": 5.0}), path)
+    assert read_json(path)["budget_usd"] == 5.0
 
 
 def test_solver_calls_go_to_the_ledger_and_the_budget_stops_the_run(

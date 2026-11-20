@@ -1,0 +1,55 @@
+{
+  "seed_id": "2026.03.11.710967-f5-s03",
+  "paper_id": "2026.03.11.710967",
+  "family": "F5",
+  "direction": null,
+  "target": [
+    11
+  ],
+  "context": [
+    12,
+    19
+  ],
+  "distractors": [],
+  "reveal": [
+    "species",
+    "starting_cell_state",
+    "ending_cell_state",
+    "description_of_perturbation",
+    "perturbation_modality",
+    "delta",
+    "cell_assay",
+    "context"
+  ],
+  "withhold": [
+    "mechanism"
+  ],
+  "tier": "A",
+  "flags": [],
+  "token_leak": 0.25,
+  "entailment": {
+    "entailed": false,
+    "votes": [
+      {
+        "model": "gpt-6.1-sol",
+        "verdict": "not_entailed",
+        "evidence": "The abstract states that mHTT suppresses ligand synthesis in astrocytes under elevated oxidative stress, but does not state that CHST2 is suppressed.",
+        "fact_id": ""
+      },
+      {
+        "model": "claude-sonnet-5-5",
+        "verdict": "not_entailed",
+        "evidence": "The abstract says mHTT, but not wild-type HTT, suppressed CD22 ligand synthesis in astrocytes under elevated oxidative stress, but it never names CHST2 or any specific ligand-synthesizing enzyme.",
+        "fact_id": ""
+      },
+      {
+        "model": "gpt-6.1-sol",
+        "verdict": "not_entailed",
+        "evidence": "The abstract states that mHTT suppresses ligand synthesis in astrocytes under elevated oxidative stress, but does not state that CHST2 is suppressed.",
+        "fact_id": ""
+      }
+    ]
+  },
+  "status": "kept",
+  "reason": null
+}

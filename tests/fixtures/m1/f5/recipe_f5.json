@@ -1,0 +1,256 @@
+{
+  "task_id": "2026.03.11.710967-f5-02",
+  "seed_id": "2026.03.11.710967-f5-s03",
+  "version": 1,
+  "family": "F5",
+  "direction": null,
+  "premises": [
+    {
+      "text": "KN343 is an antibody that detects alpha2,6-sialylated 6-sulfo LacNAc. By flow cytometry in mouse brain, KN343 signal is predominantly on astrocytes and to a lesser extent on neurons, and no KN343 signal is detected on oligodendrocytes or endothelial cells. The KN343 signal is significantly reduced in astrocytes isolated from HD mouse brains.",
+      "fact_ids": [
+        "f29",
+        "f32",
+        "f30"
+      ]
+    },
+    {
+      "text": "In the striatum of 13-week-old HD mice, Chst2 transcript is significantly down-regulated. Cd22 transcript is significantly up-regulated in the HD striatum at 10 weeks and further at 13 weeks. N-acetylcysteine (NAC) given in drinking water to HD mice from 7 to 13 weeks prevented Cd22 up-regulation, whereas in control brains, which exhibited normal levels of oxidative stress, NAC treatment did not affect the expression of Cd22 or Sod1.",
+      "fact_ids": [
+        "f31",
+        "f03",
+        "f44",
+        "f45"
+      ]
+    },
+    {
+      "text": "In C8-D1A astrocytic cells, overexpression of CHST2 increased the surface expression of alpha2,6-sialylated 6-sulfo-LacNAc, as shown by KN343 flow cytometry and glycomic analysis. St6gal1 levels did not change with expression of mutant HTT or under elevated oxidative stress.",
+      "fact_ids": [
+        "f33",
+        "f49"
+      ]
+    },
+    {
+      "text": "C8-D1A cells expressing HTTEx1-Q19 or HTTEx1-Q89 were exposed to oxidative stress. In C8-D1A cells expressing HTTEx1-Q19, Chst2 expression was significantly upregulated, but not in those expressing HTTEx1-Q89. KN343 flow cytometry showed increased alpha2,6-sialylated 6-sulfo LacNAc signal following oxidative stress in the Q19 cells, but not in the Q89 cells.",
+      "fact_ids": [
+        "f46",
+        "f47"
+      ]
+    }
+  ],
+  "question": "State the primary mechanism by which the KN343-reactive glycan (alpha2,6-sialylated 6-sulfo LacNAc) is reduced on astrocytes in HD mice, in one sentence. Then list 3 to 6 key entities the mechanism requires. Give the reasoning that supports each link of the mechanism.",
+  "target_fact_ids": [
+    "f48"
+  ],
+  "withheld_fact_ids": [
+    "f48",
+    "f50"
+  ],
+  "k_premises": [],
+  "steps": [
+    {
+      "n": 1,
+      "claim": "The glycan loss in HD astrocytes traces to reduced CHST2 expression, not to loss of the sialyltransferase or of the astrocytes themselves. The glycan sits mainly on astrocytes and is reduced on HD astrocytes, striatal Chst2 is down, CHST2 expression alone raises the glycan in astrocytic cells, and St6gal1 is unchanged by mutant HTT or oxidative stress.",
+      "licensed_by": [
+        "f29",
+        "f32",
+        "f30",
+        "f31",
+        "f33",
+        "f49"
+      ],
+      "is_dp": true,
+      "wrong_alternative": "The glycan is lost because the sialyltransferase ST6GAL1 is reduced, or because astrocytes are lost or generally dysfunctional in HD, rather than because CHST2 is down."
+    },
+    {
+      "n": 2,
+      "claim": "With non-expanded HTT (Q19), oxidative stress is an inducing signal for Chst2 and for the glycan in astrocytic cells.",
+      "licensed_by": [
+        "f46",
+        "f47"
+      ],
+      "is_dp": false,
+      "wrong_alternative": null
+    },
+    {
+      "n": 3,
+      "claim": "In HD, oxidative stress is present, since NAC acts on the HD brain but not on control brains with normal oxidative stress, yet Chst2 is low. In Q89 cells, oxidative stress fails to induce Chst2 or the glycan, whereas it does so in Q19 cells. The defect is therefore a failure of the oxidative-stress-driven induction of CHST2 caused by mutant HTT, not a repression of CHST2 by oxidative stress itself.",
+      "licensed_by": [
+        "f03",
+        "f44",
+        "f45",
+        "f46",
+        "f47",
+        "f31"
+      ],
+      "is_dp": true,
+      "wrong_alternative": "Oxidative stress itself, which is elevated in HD, lowers Chst2 and the glycan, so mutant HTT acts only indirectly through generating stress."
+    },
+    {
+      "n": 4,
+      "claim": "Mechanism: mutant HTT blocks oxidative-stress-induced up-regulation of the glycan-synthesizing sulfotransferase CHST2 in astrocytes, so the alpha2,6-sialylated 6-sulfo LacNAc (KN343) glycan is not produced and is low on HD astrocytes, while St6gal1 is unaffected.",
+      "licensed_by": [
+        "f30",
+        "f33",
+        "f46",
+        "f47",
+        "f49"
+      ],
+      "is_dp": false,
+      "wrong_alternative": null
+    }
+  ],
+  "core": {
+    "type": "judged"
+  },
+  "gold_answer": {
+    "mechanism_primary": "In HD astrocytes, mutant HTT blocks the oxidative-stress-driven up-regulation of the sulfotransferase CHST2, so the alpha2,6-sialylated 6-sulfo LacNAc glycan (KN343 epitope) is not made and is low on astrocytes, while St6gal1 is unaffected.",
+    "key_entities": [
+      "mutant HTT (polyQ-expanded)",
+      "oxidative stress as the inducing signal",
+      "CHST2 (Chst2 transcript) as the limiting glycan-synthesizing enzyme",
+      "alpha2,6-sialylated 6-sulfo LacNAc (KN343 glycan)",
+      "astrocytes",
+      "St6gal1 not involved"
+    ]
+  },
+  "gold_rationale": "The glycan detected by KN343 sits mainly on astrocytes and is reduced on astrocytes from HD mice. Striatal Chst2 transcript is down in the same mice. Overexpressing CHST2 in astrocytic cells is enough to raise the glycan, and St6gal1 does not change with mutant HTT or oxidative stress. This settles the first decision point: the loss follows from low CHST2, not from the sialyltransferase or from missing astrocytes. The next question is why Chst2 is low. In cells expressing non-expanded HTT (Q19), oxidative stress raises Chst2 and the glycan, so stress is an inducing signal for this enzyme. In cells expressing the expanded HTT (Q89), the same stress raises neither. HD brains are under oxidative stress, because NAC changes Cd22 in HD brains but not in controls with normal oxidative stress, yet Chst2 is low there. This addresses the second decision point. The tempting reading is that oxidative stress, which is elevated in HD, itself drives Chst2 down. That fails because stress raises Chst2 when HTT is normal. What differs in the Q89 cells is the mutant HTT, so mutant HTT prevents the stress-driven induction of CHST2. Less CHST2 means less sulfation of the LacNAc precursor, hence less alpha2,6-sialylated 6-sulfo LacNAc on astrocytes. The evidence does not settle whether mutant HTT acts directly on the Chst2 promoter or through an intermediate. It also does not settle whether mutant HTT lowers Chst2 at baseline as well.",
+  "criteria": [
+    {
+      "id": "k1",
+      "section": "mHTT blocks stress induction",
+      "text": "States that mutant HTT prevents the oxidative-stress-driven induction of CHST2 (Chst2), so that CHST2 fails to rise in HD astrocytes despite oxidative stress being present (not that stress itself lowers CHST2).",
+      "points": 5,
+      "core": true,
+      "capability": "mechanism",
+      "step": 3,
+      "grounding": {
+        "source": "paper",
+        "quote": "but not in those expressing HTTEx1-Q89"
+      }
+    },
+    {
+      "id": "k2",
+      "section": "oxidative stress as inducer",
+      "text": "States that oxidative stress acts as an inducer (not a repressor) of CHST2 and the glycan in astrocytic cells with non-expanded HTT, and that this induction is what is lost with expanded HTT.",
+      "points": 4,
+      "core": true,
+      "capability": "mechanism",
+      "step": 2,
+      "grounding": {
+        "source": "paper",
+        "quote": "following oxidative stress in C8-D1A"
+      }
+    },
+    {
+      "id": "k3",
+      "section": "mechanism chain",
+      "text": "Gives the chain mutant HTT -> failed stress-induced CHST2 up-regulation -> too little 6-O-sulfation, so reduced alpha2,6-sialylated 6-sulfo LacNAc (KN343 glycan) on astrocytes.",
+      "points": 4,
+      "core": true,
+      "capability": "mechanism",
+      "step": 4,
+      "grounding": {
+        "source": "paper",
+        "quote": "Chst2 expression was significantly upregulated in C8-D1A cells expressing HTTEx1-Q19"
+      }
+    },
+    {
+      "id": "e0",
+      "section": "CHST2 is the lost enzyme",
+      "text": "Uses the down-regulated striatal Chst2 transcript together with the rise of the glycan on CHST2 overexpression to conclude that reduced CHST2 expression accounts for the loss of the KN343 glycan on HD astrocytes.",
+      "points": 4,
+      "core": false,
+      "capability": "mechanism",
+      "step": 1,
+      "grounding": {
+        "source": "paper",
+        "quote": "CHST2 overexpression increased the surface expression of α2-6-sialylated 6-sulfo-LacNAc on C8-D1A cells"
+      }
+    },
+    {
+      "id": "e1",
+      "section": "CHST2 versus alternatives",
+      "text": "Recognizes that St6gal1 is unchanged by mutant HTT or oxidative stress, and that CHST2 overexpression alone raises the glycan.",
+      "points": 0,
+      "core": false,
+      "capability": "control-logic",
+      "step": 1,
+      "grounding": {
+        "source": "paper",
+        "quote": "No changes in the level of St6gal1 were observed"
+      }
+    },
+    {
+      "id": "e2",
+      "section": "CHST2 versus alternatives",
+      "text": "Uses the unchanged St6gal1 and the sufficiency of CHST2 overexpression to reject the alternative that the glycan loss reflects reduced sialyltransferase or general astrocyte loss, and concludes that reduced CHST2 expression is responsible.",
+      "points": 5,
+      "core": false,
+      "capability": "control-logic",
+      "step": 1,
+      "grounding": {
+        "source": "paper",
+        "quote": "No changes in the level of St6gal1 were observed"
+      }
+    },
+    {
+      "id": "e3",
+      "section": "mHTT versus stress",
+      "text": "Recognizes that oxidative stress raises Chst2 in Q19-expressing astrocytic cells but not in Q89-expressing cells.",
+      "points": 0,
+      "core": false,
+      "capability": "comparison",
+      "step": 3,
+      "grounding": {
+        "source": "paper",
+        "quote": "Chst2 expression was significantly upregulated in C8-D1A cells expressing HTTEx1-Q19"
+      }
+    },
+    {
+      "id": "e4",
+      "section": "mHTT versus stress",
+      "text": "Uses the Q19 versus Q89 contrast under the same stress to conclude that the mutant HTT, not oxidative stress per se, is what prevents CHST2 induction, explicitly rejecting the idea that stress itself lowers CHST2.",
+      "points": 5,
+      "core": false,
+      "capability": "comparison",
+      "step": 3,
+      "grounding": {
+        "source": "paper",
+        "quote": "but not in those expressing HTTEx1-Q89"
+      }
+    },
+    {
+      "id": "e5",
+      "section": "stress is present in HD",
+      "text": "Argues that HD brain is under oxidative stress (NAC acts on HD but not on control brain with normal oxidative stress) while Chst2 is low, and concludes that the defect is a failed induction response to stress rather than an absence of stress or a stress-driven repression.",
+      "points": 4,
+      "core": false,
+      "capability": "control-logic",
+      "step": 3,
+      "grounding": {
+        "source": "paper",
+        "quote": "which exhibited normal levels of oxidative stress"
+      }
+    },
+    {
+      "id": "e6",
+      "section": "limits",
+      "text": "Notes that the evidence does not show whether mutant HTT acts directly on Chst2 transcription or through an intermediate, nor whether it also lowers Chst2 at baseline without stress.",
+      "points": 0,
+      "core": false,
+      "capability": "uncertainty",
+      "step": null,
+      "grounding": {
+        "source": "paper",
+        "quote": "Transcript levels of Chst2 were significantly down-regulated in the striatum of HD mice at 13 weeks of age."
+      }
+    }
+  ],
+  "state_labels": {},
+  "open_book": {
+    "target_quote": "Consistent results were observed in primary astrocytes isolated from wild-type and HD mice (Figure 11c).",
+    "redacted": "Consistent results were observed in [mechanism withheld] (Figure 11c)."
+  },
+  "notes": "Revision: the standalone core criterion identifying CHST2 was moved to a non-core judge criterion (e0), because a solver taking the wrong alternative at step 3 (stress itself represses Chst2) still identifies CHST2. All three core criteria now require mutant HTT blocking the stress-driven induction of CHST2, which that wrong alternative fails. Criterion e5 was reworded so it also requires the 'failed induction' conclusion. Premise 1 no longer cites f33. f03, f29 and f32 are now cited by steps. The paper's mechanism (mHTT suppresses CHST2 under oxidative stress) is derived from the Q19/Q89 arms (f46, f47), the HD astrocyte and Chst2 deficits (f30, f31), CHST2 sufficiency (f33) and the St6gal1 control (f49). The primary-astrocyte confirmation (f48) and the NAC rescue of Chst2 (f50) are withheld. Decision points: step 1 (CHST2 versus ST6GAL1 or astrocyte loss) and step 3 (mHTT blocks induction versus stress itself lowering CHST2). Direct versus indirect action and baseline effects are left open (e6). No K-premises.",
+  "revealed_outcome": null
+}

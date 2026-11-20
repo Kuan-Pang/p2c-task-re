@@ -1,0 +1,567 @@
+{
+  "paper_id": "2026.04.25.720790",
+  "facts": [
+    {
+      "fact_id": "f01",
+      "kind": "setup",
+      "statement": "PRMT7 is expressed most highly in the thymus and in CD8+ T cells among immune cell types.",
+      "quote": "Prmt7 is highly expressed in the thymus and in CD8⁺ T cells compared to other immune cell types (Supplemental Figures S1A, S1B).",
+      "start": 4967,
+      "end": 5095,
+      "section": "results",
+      "reported": true,
+      "triplets": []
+    },
+    {
+      "fact_id": "f02",
+      "kind": "setup",
+      "statement": "Prmt7 mRNA is about 4-fold higher in CD8+ T cells than in CD4+ T cells.",
+      "quote": "Consistently, our RT-qPCR data show that CD8⁺ T cells express ∼4-fold higher Prmt7 mRNA levels compared to CD4⁺ T (Figure 1F and Supplemental Figure S1C).",
+      "start": 6177,
+      "end": 6331,
+      "section": "results",
+      "reported": true,
+      "triplets": []
+    },
+    {
+      "fact_id": "f03",
+      "kind": "control",
+      "statement": "Thymocytes from mice carrying a T-cell-specific deletion of Prmt7 contain no PRMT7 protein.",
+      "quote": "Thymocyte extracts were immunoblotted with anti-PRMT7 antibodies and confirmed the absence of Prmt7 in the Prmt7 cKO mice (Figure 1A).",
+      "start": 5370,
+      "end": 5504,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        0
+      ]
+    },
+    {
+      "fact_id": "f04",
+      "kind": "control",
+      "statement": "The T-cell-specific deletion of Prmt7 leaves thymic CD4 and CD8 subsets unchanged, so Prmt7 is not required for T cell development.",
+      "quote": "Thymic T cell subpopulations were examined and the loss of Prmt7 did not alter the CD4 and/or CD8 populations (Figures 1B, 1C), suggesting that Prmt7 does not regulate T cell development.",
+      "start": 5505,
+      "end": 5692,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        0
+      ]
+    },
+    {
+      "fact_id": "f05",
+      "kind": "method",
+      "statement": "In the shared assay, splenic T cells are activated with anti-CD3/anti-CD28 beads for 72 h and the CD4+ and CD8+ fractions of CD3+ cells are measured by flow cytometry, each arm against its own matched control culture.",
+      "quote": "G. Representative flow cytometry plots showing CD4 and CD8 expression in splenocytes stimulated with αCD3/CD28 Abs for 72h. T cells were isolated from Prmt7FL/FLcontrol, Prmt7 cKO mice and Prmt7FL/FL control mice treated with the PRMT7 inhibitor SGC3027 (10 μM).",
+      "start": 67011,
+      "end": 67273,
+      "section": "figure_legend",
+      "reported": true,
+      "triplets": [
+        9,
+        10,
+        12
+      ]
+    },
+    {
+      "fact_id": "f06",
+      "kind": "result",
+      "statement": "After 72 h of activation the CD8+ fraction was 44.7% in control cultures and 67.1% in Prmt7-deleted cultures, with a modest decrease of the CD4+ fraction.",
+      "quote": "After 3 days of activation, the CD8+ T cell population expanded markedly from 44.7% in Prmt7FL/FL to 67.1% in Prmt7 cKO, while the CD4⁺ T cell population showed only a modest decrease (Figure 2C).",
+      "start": 8087,
+      "end": 8283,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        9,
+        10
+      ]
+    },
+    {
+      "fact_id": "f07",
+      "kind": "result",
+      "statement": "In the three-arm activation experiment the genetic deletion of Prmt7 raised the CD8+ fraction from about 30% to about 48%.",
+      "quote": "Unlike CD8+ cells from Prmt7 cKO, which showed an increase from ∼30% to ∼48% (Figures 2G, 2H, bars with red dots)",
+      "start": 9077,
+      "end": 9190,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        10
+      ]
+    },
+    {
+      "fact_id": "f08",
+      "kind": "result",
+      "statement": "Treating control T cells with the PRMT7 catalytic inhibitor SGC3027 lowered the CD8+ fraction from about 30% to about 11% after 72 h of activation, with a modest reciprocal increase of the CD4+ fraction.",
+      "quote": "Instead, a drastic decrease was observed in SGC3027-treated CD8+ T cells, dropping from ∼30% to ∼11% (Figures 2G, 2H, bars with blue dots), accompanied by a modest increase in CD4⁺ T cells.",
+      "start": 9242,
+      "end": 9431,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        12
+      ]
+    },
+    {
+      "fact_id": "f09",
+      "kind": "mechanism",
+      "statement": "The larger CD8+ compartment of Prmt7-deleted T cells is attributed to a non-catalytic function of PRMT7.",
+      "quote": "These results indicate that the increase in CD8+ T cells observed in Prmt7 cKO mice is likely due to a non-catalytic function of PRMT7.",
+      "start": 9432,
+      "end": 9567,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        12
+      ]
+    },
+    {
+      "fact_id": "f10",
+      "kind": "result",
+      "statement": "Prmt7-deleted T cells express more of the NF-kB subunits NF-kB1, NF-kB2, RelA and RelB than control T cells.",
+      "quote": "Furthermore, a heat map plot showed that NF-κB gene expression levels (NF-κB1, NF-κB2, RelA, RelB) were higher in T cells isolated from Prmt7 cKO compared to Prmt7FL/FLmice and this was confirmed by RT-qPCR (Figures 3C, 3D).",
+      "start": 11286,
+      "end": 11510,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        13
+      ]
+    },
+    {
+      "fact_id": "f11",
+      "kind": "result",
+      "statement": "Prmt7-deleted CD8+ T cells express more of the NF-kB target genes iNos, ICAM, Bcl-2, Bcl-xL and CD25.",
+      "quote": "Moreover, we validated the increased expression of several NF-κB target genes including iNos, ICAM, Bcl-2, Bcl-xL, and CD25 in CD8+ T cells using RT-qPCR (Figure 3D).",
+      "start": 11511,
+      "end": 11677,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        13
+      ]
+    },
+    {
+      "fact_id": "f12",
+      "kind": "result",
+      "statement": "The transcriptome of Prmt7-deleted CD8+ T cells shows enrichment for T cell receptor regulation, interleukin-2 signalling and T cell transcription factors, and down-regulation of programmed cell death and apoptosis processes.",
+      "quote": "Gene Ontology (GO) analysis of the CD8+ T cell differential gene expression profiles (upregulation and downregulation; FDR <0.05) are consistent with activated cytotoxic T cells (CTLs) with enrichment in T cell receptor regulation, interleukin-2 signaling pathway, and T cell-specific transcription factors (TFs), and a downregulation of programmed cell death and apoptosis processes in Prmt7 cKO mice (Figure 3A and Supplemental Figures S2A, S2B).",
+      "start": 9869,
+      "end": 10317,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        13
+      ]
+    },
+    {
+      "fact_id": "f13",
+      "kind": "result",
+      "statement": "Wild-type PRMT7 and an enzymatically inactive PRMT7 mutant co-immunoprecipitate with p65 to the same extent when adjusted to input.",
+      "quote": "Both GFP-PRMT7WT and GFP-PRMT7 DEAD co-immunoprecipitated equally with FLAG-p65 when adjusted to input (Figure 3F).",
+      "start": 13143,
+      "end": 13258,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        15
+      ]
+    },
+    {
+      "fact_id": "f14",
+      "kind": "result",
+      "statement": "Increasing amounts of either wild-type or enzymatically inactive PRMT7 repress p65-driven NF-kB reporter activity dose-dependently and to the same degree, so the repression does not require methyltransferase activity.",
+      "quote": "Increasing amounts of expression vectors encoding GFP-PRMT7WT or GFP-PRMT7DEAD into sgCTL and sgPRMT7 B16.F10 melanoma cells repressed the p65-mediated luciferase activity, in a dose-dependent manner, suggesting that Prmt7 represses NF-κB activity in a methyltransferase-independent manner (Figure 3I).",
+      "start": 15744,
+      "end": 16046,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        15
+      ]
+    },
+    {
+      "fact_id": "f15",
+      "kind": "result",
+      "statement": "Cells overexpressing PRMT7 show higher cytoplasmic p65 staining than untransfected cells in the same field, indicating that PRMT7 retains p65 in the cytoplasm.",
+      "quote": "Overexpression of PRMT7 (green cells; GFP+) showed higher p65 cytoplasmic staining compared to non-transfected cells (GFP-) (Supplemental Figure S3B) as quantified in Supplemental Figure S3C, suggesting that PRMT7 retained p65 (RelA) in the cytoplasm.",
+      "start": 14908,
+      "end": 15159,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        15
+      ]
+    },
+    {
+      "fact_id": "f16",
+      "kind": "result",
+      "statement": "PRMT7 is predominantly cytoplasmic in melanoma cells and in T cells.",
+      "quote": "We noted that GFP-PRMT7 was predominantly localized in the cytoplasm of the B16.F10 melanoma cells (Supplemental Figure S3B) and we show by cell fractionation that Prmt7 was mainly cytoplasmic in T cells (Supplemental Figure S3D).",
+      "start": 15160,
+      "end": 15390,
+      "section": "results",
+      "reported": true,
+      "triplets": []
+    },
+    {
+      "fact_id": "f17",
+      "kind": "result",
+      "statement": "Endogenous PRMT7 is recovered in anti-p65 immunoprecipitates from T cells but not in control IgG immunoprecipitates, so PRMT7 associates with p65 in T cells.",
+      "quote": "Next, we proceeded with immunoprecipitation of endogenous proteins and indeed Prmt7 bound p65 in T cells, as Prmt7 was found in anti-p65 antibody immunoprecipitations, but not in the control IgG immunoprecipitations, performed in duplicate (Figure 3G).",
+      "start": 13371,
+      "end": 13623,
+      "section": "results",
+      "reported": true,
+      "triplets": []
+    },
+    {
+      "fact_id": "f18",
+      "kind": "result",
+      "statement": "PRMT7-deficient melanoma cells accumulate more nuclear p65 than control cells, and the NF-kB inhibitor BAY 11-7082 reverses that increase.",
+      "quote": "Indeed, we observed an increase in nuclear p65 in sgPRMT7 cells (Figure 3H, lane 4), which was reversed with BAY 11-7082 treatment (Figure 3H, lanes 6 and 8).",
+      "start": 14181,
+      "end": 14339,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        14
+      ]
+    },
+    {
+      "fact_id": "f19",
+      "kind": "result",
+      "statement": "PRMT7-deficient melanoma cells show about 3-fold higher NF-kB reporter activity than control cells.",
+      "quote": "PRMT7-deficient cells (red bars) exhibited a ∼3-fold increase in NF-κB luciferase activity compared to control cells (black bars), suggesting that Prmt7 represses p65 transactivation (Figure 3I).",
+      "start": 15548,
+      "end": 15743,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        14
+      ]
+    },
+    {
+      "fact_id": "f20",
+      "kind": "result",
+      "statement": "Adding the NF-kB inhibitor BAY 11-7082 for the last 6 h of activation abolishes the larger CD8+ fraction of Prmt7-deleted cultures, so that difference depends on NF-kB signalling.",
+      "quote": "Flow cytometry analysis revealed that the increased CD8+ T cell population in Prmt7 cKO mice was abolished with BAY 11-7082 (Figures 4A, 4B).",
+      "start": 16460,
+      "end": 16601,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        16
+      ]
+    },
+    {
+      "fact_id": "f21",
+      "kind": "result",
+      "statement": "MS54 lowers PRMT7 protein through the ubiquitin-proteasome system.",
+      "quote": "These results strongly suggest that MS54 induced PRMT7 degradation via the ubiquitin-proteasome system (UPS).",
+      "start": 21809,
+      "end": 21918,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        17
+      ]
+    },
+    {
+      "fact_id": "f22",
+      "kind": "result",
+      "statement": "MS54 degrades PRMT7 concentration-dependently with a DC50 of 2.4 uM and a Dmax of 79%.",
+      "quote": "MS54 induced Prmt7 degradation in a concentration-dependent manner, with a DC50 of 2.4 ± 2.1 μM, and Dmax of 79 ± 5% (Figure 5B).",
+      "start": 20376,
+      "end": 20505,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        17
+      ]
+    },
+    {
+      "fact_id": "f23",
+      "kind": "control",
+      "statement": "Pre-treating cells with the PRMT7 inhibitor prodrug SGC3027, or with the VHL ligand VHL101, completely abolishes MS54-induced PRMT7 degradation.",
+      "quote": "Pre-treatment with either SGC3027 (a prodrug of SGC8158) or VHL101 completely abolished MS54-induced Prmt7 degradation (Figure 5E).",
+      "start": 21394,
+      "end": 21525,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        17
+      ]
+    },
+    {
+      "fact_id": "f24",
+      "kind": "control",
+      "statement": "The proteasome inhibitor MG132 and the neddylation inhibitor MLN4924 both prevent MS54-induced PRMT7 degradation, and Prmt7 mRNA levels are unchanged by MS54.",
+      "quote": "Moreover, pre-treatment with the proteasome inhibitor, MG132, (Lee & Goldberg, 1996) or the neddylation inhibitor, MLN4924, (Soucy et al, 2009) prevented the Prmt7 degradation (Figure 5F). Together with RT-qPCR analysis showing unchanged Prmt7 mRNA levels (Supplemental Figure S6A).",
+      "start": 21526,
+      "end": 21808,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        17
+      ]
+    },
+    {
+      "fact_id": "f25",
+      "kind": "result",
+      "statement": "In the activation assay 3 uM MS54 raised the CD8+ fraction from about 15% in vehicle-treated cultures to about 30%.",
+      "quote": "After 3 days of activation, we observed a significant expansion of the CD8+ T cells from ∼15% in vehicle treated T cells to ∼30% in MS54 treated cells (Supplemental Figures S6C, S6D).",
+      "start": 22392,
+      "end": 22575,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        18
+      ]
+    },
+    {
+      "fact_id": "f26",
+      "kind": "result",
+      "statement": "In T cells MS54 lowers PRMT7 protein and raises nuclear p65 relative to vehicle-treated controls, phenocopying the genetic deletion.",
+      "quote": "Similarly, treatment with MS54 resulted in Prmt7 degradation and increased p65 nuclear localization in T cells relative to DMSO-treated controls (Figure 5J).",
+      "start": 24184,
+      "end": 24341,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        18
+      ]
+    },
+    {
+      "fact_id": "f27",
+      "kind": "result",
+      "statement": "Activated Prmt7-deleted T cells contain more nuclear p65 than activated control T cells.",
+      "quote": "Western blot analysis of cytoplasmic and nuclear fractions revealed increased nuclear p65 in Prmt7 cKO T cells compared to control following activation (Figure 5I).",
+      "start": 24019,
+      "end": 24183,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        13
+      ]
+    },
+    {
+      "fact_id": "f28",
+      "kind": "setup",
+      "statement": "MS54 is a VHL-recruiting PROTAC built from the selective PRMT7 inhibitor SGC8158 as its PRMT7-binding warhead.",
+      "quote": "To develop the PRMT7 PROTAC, we first chose SGC8158 (Szewczyk et al., 2020), a potent and selective PRMT7 inhibitor, as the warhead for PRMT7 binding (Figure 5A).",
+      "start": 18497,
+      "end": 18659,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        17
+      ]
+    },
+    {
+      "fact_id": "f29",
+      "kind": "setup",
+      "statement": "SGC3027 is a PRMT7 inhibitor applied to control T cells to test whether PRMT7 enzymatic activity is required for the T cell expansion.",
+      "quote": "To further determine whether the PRMT7 enzymatic activity is required for the T cell expansion observed, splenic CD3+ T cells isolated from control Prmt7FL/FL mice were treated with the PRMT7 inhibitor, SGC3027 (Szewczyk et al., 2020).",
+      "start": 8841,
+      "end": 9076,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        12
+      ]
+    },
+    {
+      "fact_id": "f30",
+      "kind": "setup",
+      "statement": "SGC3027 is the cell-permeable prodrug form of the potent PRMT7 inhibitor SGC8158, whose own permeability is poor.",
+      "quote": "Although a potent PRMT7 inhibitor (SGC8158) exists, its poor cell permeability required the design of the prodrug form (SGC3027) (Szewczyk et al., 2020).",
+      "start": 3417,
+      "end": 3570,
+      "section": "introduction",
+      "reported": false,
+      "triplets": [
+        12
+      ]
+    },
+    {
+      "fact_id": "f31",
+      "kind": "result",
+      "statement": "Prmt7-deleted mice have more CD62Llo CD44hi effector memory CD8+ T cells than control mice, with no comparable increase among CD4+ T cells.",
+      "quote": "We observed a significant increase in the number of effector memory CD8+ cells harboring CD62Llo, CD44hi in Prmt7 cKO mice (Figure 1H, 1I), while no such increase was observed with the CD4+ T cells (Supplemental Figures S1D, S1E).",
+      "start": 7064,
+      "end": 7294,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        2
+      ]
+    },
+    {
+      "fact_id": "f32",
+      "kind": "control",
+      "statement": "Regulatory T cell frequency, read as FoxP3 expression, is unchanged in Prmt7-deleted mice.",
+      "quote": "Analysis of T cell subsets in the spleen revealed no significant changes in FoxP3 expression, suggesting that Prmt7 deficiency does not alter the differentiation of regulatory T cells (Tregs) (Fontenot et al, 2003) (Figure 1G).",
+      "start": 6332,
+      "end": 6559,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        7
+      ]
+    },
+    {
+      "fact_id": "f33",
+      "kind": "result",
+      "statement": "CD8+ T cells pre-treated with MS54 kill co-cultured melanoma cells more strongly than vehicle-treated CD8+ T cells.",
+      "quote": "MS54 treated CD8⁺ T cells displayed markedly increased cytotoxicity as evidenced by higher levels of apoptotic tumor cells (Figure 5H, left panel).",
+      "start": 23291,
+      "end": 23438,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        20
+      ]
+    },
+    {
+      "fact_id": "f34",
+      "kind": "control",
+      "statement": "Only MS54, and neither the VHL-binding-deficient analog MS54N1 nor the PRMT7-binding-deficient analog MS54N2, degrades PRMT7, so degradation needs both PRMT7 and VHL engagement.",
+      "quote": "As shown in Figure 5D, only MS54, but not MS54N1 or MS54N2, induced Prmt7 degradation, indicating that the engagement of both PRMT7 and VHL is essential for MS54-mediated degradation.",
+      "start": 21156,
+      "end": 21339,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        17
+      ]
+    },
+    {
+      "fact_id": "f35",
+      "kind": "mechanism",
+      "statement": "Blocking PRMT7's methyltransferase activity does not reproduce the phenotype of Prmt7 deletion; lowering PRMT7 expression is what drives the CD8+ T cell response.",
+      "quote": "The PRMT7 inhibitor, SGC3027, did not mimic our findings with the Prmt7 cKO phenotype (Figures 2G, 2H), suggesting that suppression of Prmt7 expression, rather than blockade of its methyltransferase activity, was necessary to drive the anti-tumor CD8+ T cell response observed.",
+      "start": 18064,
+      "end": 18341,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        12
+      ]
+    },
+    {
+      "fact_id": "f36",
+      "kind": "mechanism",
+      "statement": "PRMT7 associates with RelA and restricts its nuclear translocation.",
+      "quote": "Mechanistically, PRMT7 associated with RelA and restricted its nuclear translocation.",
+      "start": 560,
+      "end": 645,
+      "section": "abstract",
+      "reported": false,
+      "triplets": [
+        15
+      ]
+    }
+  ],
+  "triplets": [
+    {
+      "index": 9,
+      "verified": true,
+      "replicated": true,
+      "fact_ids": [
+        "f05",
+        "f06"
+      ],
+      "note": "Control arm of the activation assay: the 44.7% control CD8+ fraction is stated in Results and the matched-control design in the Figure 2 legend; the same control baseline is read again in the three-arm experiment (about 30%)."
+    },
+    {
+      "index": 10,
+      "verified": true,
+      "replicated": true,
+      "fact_ids": [
+        "f06",
+        "f07"
+      ],
+      "note": "The deletion's CD8+ expansion on activation is reported twice in Results, in two independent experiments (44.7% to 67.1%, and about 30% to about 48% in the three-arm experiment)."
+    },
+    {
+      "index": 12,
+      "verified": true,
+      "replicated": false,
+      "fact_ids": [
+        "f08",
+        "f29",
+        "f35"
+      ],
+      "note": "Reported once, in Results with Figures 2G and 2H: SGC3027 lowered the CD8+ fraction from about 30% to about 11%. No second system or assay repeats this arm, so it is not replicated; the extraction's 'validated' label is optimistic. The extraction also says 10 uM, which only the Figure 2 legend states."
+    },
+    {
+      "index": 13,
+      "verified": true,
+      "replicated": true,
+      "fact_ids": [
+        "f10",
+        "f11",
+        "f12",
+        "f27"
+      ],
+      "note": "Transcriptional reprogramming of Prmt7-deleted CD8+ T cells: RNA-seq plus confirming RT-qPCR for the NF-kB subunits and target genes, and the nuclear p65 western blot on activated T cells."
+    },
+    {
+      "index": 14,
+      "verified": true,
+      "replicated": true,
+      "fact_ids": [
+        "f18",
+        "f19"
+      ],
+      "note": "PRMT7-deficient melanoma cells: nuclear p65 by fractionation (reversed by BAY 11-7082) and about 3-fold higher NF-kB reporter activity - two assays for the same conclusion."
+    },
+    {
+      "index": 15,
+      "verified": true,
+      "replicated": true,
+      "fact_ids": [
+        "f13",
+        "f14",
+        "f15"
+      ],
+      "note": "Methyltransferase-independent repression of p65: the inactive mutant co-immunoprecipitates p65 as well as wild type and represses the reporter to the same degree, and overexpressed PRMT7 retains p65 in the cytoplasm by immunofluorescence."
+    },
+    {
+      "index": 16,
+      "verified": true,
+      "replicated": false,
+      "fact_ids": [
+        "f20"
+      ],
+      "note": "Reported once for the CD8+ fraction, in Results with Figures 4A and 4B. The in vivo NF-kB-inhibitor experiment supports the same dependence but reads tumour growth, not the CD8+ fraction."
+    },
+    {
+      "index": 17,
+      "verified": true,
+      "replicated": true,
+      "fact_ids": [
+        "f21",
+        "f22",
+        "f23",
+        "f24",
+        "f28",
+        "f34"
+      ],
+      "note": "MS54-induced PRMT7 degradation is characterized by dose response, time course, inactive analogs and four rescue arms (SGC3027, VHL101, MG132, MLN4924), with Prmt7 mRNA unchanged."
+    },
+    {
+      "index": 18,
+      "verified": true,
+      "replicated": true,
+      "fact_ids": [
+        "f25",
+        "f26"
+      ],
+      "note": "MS54 in T cells: the CD8+ fraction rose from about 15% to about 30% and PRMT7 fell with more nuclear p65; the same expansion is reported for MS54-treated human CD8+ T cells (triplet 22)."
+    }
+  ]
+}

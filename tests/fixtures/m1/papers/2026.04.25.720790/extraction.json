@@ -1,0 +1,789 @@
+{
+  "doi": "10.64898/2026.04.25.720790",
+  "paper_id": "2026.04.25.720790",
+  "title": "PRMT7 restricts CD8+ T cells expansion via the NF-κB pathway",
+  "authors": [
+    "Nivine Srour",
+    "Kaixiu Luo",
+    "David Allard",
+    "Yan Xiong",
+    "Zhenbao Yu",
+    "Theodore Papadopoulos",
+    "François Santinon",
+    "Cheng-Hsun Hsieh",
+    "John Stagg",
+    "Dalia Barsyte-Lovejoy",
+    "Sonia V del Rincon",
+    "Jian Jin",
+    "Stéphane Richard"
+  ],
+  "journal": "bioRxiv",
+  "url": "https://doi.org/10.64898/2026.04.25.720790",
+  "uuid": "6d5a1835-7ba5-1014-ab3c-a79db0dbaec0",
+  "corpus": "cancer",
+  "path": "/lfs/ampere2/0/kuanpang/papers2cell/papers2cells/outputs/2026_post_jan/cancer_top300/2026-07-13_20-07-18/6d5a1835-7ba5-1014-ab3c-a79db0dbaec0.extraction.json",
+  "cell_states": [
+    {
+      "cell_state": "Thymocyte",
+      "species": "Mus musculus",
+      "context": "Prmt7FL/FL and Prmt7 cKO C57BL/6J mice, thymus, in vivo",
+      "description": "CD3+ thymic T cells; CD4/CD8 single-positive (SP) and CD4+CD8+ double-positive (DP) developmental subsets",
+      "text_location": "Results; Figure 1A-C"
+    },
+    {
+      "cell_state": "Resting CD8+ T cell (Mus musculus)",
+      "species": "Mus musculus",
+      "context": "Prmt7FL/FL and Prmt7 cKO C57BL/6J mice, spleen, in vivo/in vitro",
+      "description": "Freshly isolated splenic CD3+CD8+ T cells, naive-predominant (CD62L+CD44-), unstimulated; higher intrinsic Prmt7 mRNA than CD4+ T cells",
+      "text_location": "Results; Figure 1D-I, Figure 2"
+    },
+    {
+      "cell_state": "Activated CD8+ T cell (Mus musculus)",
+      "species": "Mus musculus",
+      "context": "Prmt7FL/FL and Prmt7 cKO C57BL/6J mice, spleen, in vitro",
+      "description": "αCD3/CD28-stimulated effector CD8+ T cells; CD25+, CD69+, IFNγ+, proliferating (CFSE-diluting); enhanced nuclear/phospho-p65 NF-κB activity",
+      "text_location": "Results; Figure 2, Figure 5"
+    },
+    {
+      "cell_state": "Effector memory CD8+ T cell",
+      "species": "Mus musculus",
+      "context": "Prmt7FL/FL and Prmt7 cKO C57BL/6J mice, spleen, in vivo",
+      "description": "CD62Llo CD44hi effector memory CD8+ T cell subset",
+      "text_location": "Results; Figure 1H, 1I"
+    },
+    {
+      "cell_state": "Tc1 polarized CD8+ T cell",
+      "species": "Mus musculus",
+      "context": "Prmt7FL/FL and Prmt7 cKO C57BL/6J mice, spleen, in vivo",
+      "description": "T-bet+ CD8+ T cells (Th1/Tc1-type effector program)",
+      "text_location": "Results; Figure 1G"
+    },
+    {
+      "cell_state": "Tc17 polarized CD8+ T cell",
+      "species": "Mus musculus",
+      "context": "Prmt7FL/FL and Prmt7 cKO C57BL/6J mice, spleen, in vivo",
+      "description": "Rorγt+ CD8+ T cells (Tc17 polarization)",
+      "text_location": "Results; Figure 1G"
+    },
+    {
+      "cell_state": "Th17-polarized CD4+ T cell",
+      "species": "Mus musculus",
+      "context": "Prmt7FL/FL and Prmt7 cKO C57BL/6J mice, spleen, in vivo",
+      "description": "Rorγt+ CD4+ T cells (Th17 polarization)",
+      "text_location": "Results; Figure 1G"
+    },
+    {
+      "cell_state": "Resting CD4+ T cell",
+      "species": "Mus musculus",
+      "context": "Prmt7FL/FL and Prmt7 cKO C57BL/6J mice, spleen, in vivo/in vitro",
+      "description": "Freshly isolated splenic CD3+CD4+ T cells, unstimulated",
+      "text_location": "Results; Figure 1, Figure 2"
+    },
+    {
+      "cell_state": "Activated CD4+ T cell",
+      "species": "Mus musculus",
+      "context": "Prmt7FL/FL and Prmt7 cKO C57BL/6J mice, spleen, in vitro",
+      "description": "αCD3/CD28-stimulated CD4+ T cells; CD25+, CD69+",
+      "text_location": "Results; Figure 2D, 2E, Supplemental S6E, S6F"
+    },
+    {
+      "cell_state": "Treg",
+      "species": "Mus musculus",
+      "context": "Prmt7FL/FL and Prmt7 cKO C57BL/6J mice, spleen, in vivo",
+      "description": "FoxP3+ CD4+ regulatory T cells",
+      "text_location": "Results; Figure 1G"
+    },
+    {
+      "cell_state": "NK cell",
+      "species": "Mus musculus",
+      "context": "Prmt7FL/FL and Prmt7 cKO C57BL/6J mice, spleen, in vivo",
+      "description": "Splenic natural killer cells",
+      "text_location": "Results; Supplemental S1F, S1G"
+    },
+    {
+      "cell_state": "Transcriptionally reprogrammed CD8+ T cell",
+      "species": "Mus musculus",
+      "context": "Prmt7FL/FL and Prmt7 cKO C57BL/6J mice, spleen, in vivo",
+      "description": "Prmt7-deficient CD8+ T cells with an activated cytotoxic transcriptome: upregulated NF-κB1/2, RelA, RelB and NF-κB target genes (iNos, ICAM, Bcl-2, Bcl-xL, CD25); increased STAT5A/RELA/STAT3/MYC TF activity; reduced NAB2 repressor; downregulated apoptosis genes",
+      "text_location": "Results; Figure 3"
+    },
+    {
+      "cell_state": "Melanoma cell (Mus musculus)",
+      "species": "Mus musculus",
+      "context": "B16.F10 murine melanoma line, in vitro",
+      "description": "B16.F10 melanoma cells used for NF-κB mechanistic assays and as cytotoxicity targets",
+      "text_location": "Results; Figure 3, Figure 5"
+    },
+    {
+      "cell_state": "NF-κB-activated melanoma cell",
+      "species": "Mus musculus",
+      "context": "B16.F10 murine melanoma line, in vitro",
+      "description": "PRMT7-deficient (CRISPR sgPRMT7) B16.F10 with increased nuclear p65 and ~3-fold higher NF-κB luciferase activity",
+      "text_location": "Results; Figure 3H, 3I, Supplemental S3A"
+    },
+    {
+      "cell_state": "NF-κB-repressed melanoma cell",
+      "species": "Mus musculus",
+      "context": "B16.F10 murine melanoma line, in vitro",
+      "description": "GFP-PRMT7-overexpressing B16.F10 with cytoplasmic p65 retention and dose-dependent reduction of NF-κB luciferase activity",
+      "text_location": "Results; Figure 3I, Supplemental S3B, S3C"
+    },
+    {
+      "cell_state": "Apoptotic melanoma cell (Mus musculus)",
+      "species": "Mus musculus",
+      "context": "B16.F10 murine melanoma line, in vitro co-culture",
+      "description": "B16.F10 target cells undergoing caspase-3/7-dependent apoptosis",
+      "text_location": "Results; Figure 5H"
+    },
+    {
+      "cell_state": "Resting CD8+ T cell (Homo sapiens)",
+      "species": "Homo sapiens",
+      "context": "Human donor CD8+ T cells engineered with NY-ESO-1-specific TCR, in vitro",
+      "description": "Primary human CD8+ T cells expressing a transgenic NY-ESO-1-specific TCR, unstimulated",
+      "text_location": "Results; Figure 7"
+    },
+    {
+      "cell_state": "Activated CD8+ T cell (Homo sapiens)",
+      "species": "Homo sapiens",
+      "context": "Human donor NY-ESO-1 TCR-engineered CD8+ T cells co-cultured with HLA-matched 624mel, in vitro",
+      "description": "Antigen-activated human CD8+ T cells; CD69+, CD137+, Ki-67+, IFNγ-secreting, cytotoxic",
+      "text_location": "Results; Figure 7"
+    },
+    {
+      "cell_state": "CCRF-CEM T cell",
+      "species": "Homo sapiens",
+      "context": "Human CCRF-CEM T-lymphoblastic leukemia line, in vitro",
+      "description": "Human CCRF-CEM T cells used to assay p65 subcellular localization",
+      "text_location": "Results; Figure 5L, 5M"
+    },
+    {
+      "cell_state": "NF-κB-activated CCRF-CEM T cell",
+      "species": "Homo sapiens",
+      "context": "Human CCRF-CEM T-lymphoblastic leukemia line, in vitro",
+      "description": "MS54-treated, activated CCRF-CEM cells with increased nuclear-to-cytoplasmic p65 ratio",
+      "text_location": "Results; Figure 5L, 5M"
+    },
+    {
+      "cell_state": "Melanoma cell (Homo sapiens)",
+      "species": "Homo sapiens",
+      "context": "624mel human melanoma line, in vitro co-culture",
+      "description": "HLA-matched 624mel melanoma cells endogenously expressing NY-ESO-1, used as antigen source and cytotoxicity target",
+      "text_location": "Results; Figure 7"
+    },
+    {
+      "cell_state": "Apoptotic melanoma cell (Homo sapiens)",
+      "species": "Homo sapiens",
+      "context": "624mel human melanoma line, in vitro co-culture",
+      "description": "624mel target cells undergoing caspase-3/7-dependent apoptosis",
+      "text_location": "Results; Figure 7F"
+    }
+  ],
+  "triplets": [
+    {
+      "index": 0,
+      "starting_cell_state": "Thymocyte",
+      "ending_cell_state": "Thymocyte",
+      "species": "Mus musculus",
+      "description_of_perturbation": "T-cell-specific deletion of Prmt7 (Prmt7FL/FL; CD4-Cre)",
+      "context": "Prmt7FL/FL and Prmt7 cKO C57BL/6J mice, thymus, in vivo",
+      "perturbation_modality": "genetic",
+      "cell_assay": "flow cytometry",
+      "evidence_source": "primary",
+      "delta": "PRMT7 protein absent; no change in CD4/CD8 single-positive or CD4+CD8+ double-positive thymic subsets — normal T cell development, no distinct phenotype change",
+      "mechanism": "No mechanism described",
+      "mechanism_source": "",
+      "experiment_confidence": "validated",
+      "sample_size": "n=6 mice per group",
+      "is_self_loop": true
+    },
+    {
+      "index": 1,
+      "starting_cell_state": "Resting CD8+ T cell (Mus musculus)",
+      "ending_cell_state": "Resting CD8+ T cell (Mus musculus)",
+      "species": "Mus musculus",
+      "description_of_perturbation": "T-cell-specific deletion of Prmt7 (Prmt7FL/FL; CD4-Cre)",
+      "context": "Prmt7FL/FL and Prmt7 cKO C57BL/6J mice, spleen, in vivo",
+      "perturbation_modality": "genetic",
+      "cell_assay": "flow cytometry",
+      "evidence_source": "primary",
+      "delta": "Increased splenic total CD3+ (~10%), CD8+ single-positive and CD4+CD8+ double-positive T cell frequency; CD4+ single-positive unchanged — abundance change without a distinct new phenotype in this readout",
+      "mechanism": "Preferential CD8+ effect attributed to higher intrinsic Prmt7 expression in CD8+ than CD4+ T cells",
+      "mechanism_source": "inferred_from_data",
+      "experiment_confidence": "validated",
+      "sample_size": "n=10 mice per group",
+      "is_self_loop": true
+    },
+    {
+      "index": 2,
+      "starting_cell_state": "Resting CD8+ T cell (Mus musculus)",
+      "ending_cell_state": "Effector memory CD8+ T cell",
+      "species": "Mus musculus",
+      "description_of_perturbation": "T-cell-specific deletion of Prmt7 (Prmt7FL/FL; CD4-Cre)",
+      "context": "Prmt7FL/FL and Prmt7 cKO C57BL/6J mice, spleen, in vivo",
+      "perturbation_modality": "genetic",
+      "cell_assay": "flow cytometry",
+      "evidence_source": "primary",
+      "delta": "Increased number of CD62Llo CD44hi effector memory CD8+ T cells; no comparable increase in CD4+ T cells",
+      "mechanism": "No mechanism described",
+      "mechanism_source": "",
+      "experiment_confidence": "validated",
+      "sample_size": "n=3 mice per group",
+      "is_self_loop": false
+    },
+    {
+      "index": 3,
+      "starting_cell_state": "Resting CD8+ T cell (Mus musculus)",
+      "ending_cell_state": "Tc1 polarized CD8+ T cell",
+      "species": "Mus musculus",
+      "description_of_perturbation": "T-cell-specific deletion of Prmt7 (Prmt7FL/FL; CD4-Cre)",
+      "context": "Prmt7FL/FL and Prmt7 cKO C57BL/6J mice, spleen, in vivo",
+      "perturbation_modality": "genetic",
+      "cell_assay": "flow cytometry",
+      "evidence_source": "primary",
+      "delta": "Increased frequency of T-bet+ CD8+ T cells, indicating a Th1/Tc1-dominant shift",
+      "mechanism": "No mechanism described",
+      "mechanism_source": "",
+      "experiment_confidence": "validated",
+      "sample_size": "n=3-6 mice per group",
+      "is_self_loop": false
+    },
+    {
+      "index": 4,
+      "starting_cell_state": "Resting CD8+ T cell (Mus musculus)",
+      "ending_cell_state": "Tc17 polarized CD8+ T cell",
+      "species": "Mus musculus",
+      "description_of_perturbation": "T-cell-specific deletion of Prmt7 (Prmt7FL/FL; CD4-Cre)",
+      "context": "Prmt7FL/FL and Prmt7 cKO C57BL/6J mice, spleen, in vivo",
+      "perturbation_modality": "genetic",
+      "cell_assay": "flow cytometry",
+      "evidence_source": "primary",
+      "delta": "Increased frequency of Rorγt+ CD8+ T cells (Tc17 polarization)",
+      "mechanism": "No mechanism described",
+      "mechanism_source": "",
+      "experiment_confidence": "validated",
+      "sample_size": "n=3-6 mice per group",
+      "is_self_loop": false
+    },
+    {
+      "index": 5,
+      "starting_cell_state": "Resting CD4+ T cell",
+      "ending_cell_state": "Th17-polarized CD4+ T cell",
+      "species": "Mus musculus",
+      "description_of_perturbation": "T-cell-specific deletion of Prmt7 (Prmt7FL/FL; CD4-Cre)",
+      "context": "Prmt7FL/FL and Prmt7 cKO C57BL/6J mice, spleen, in vivo",
+      "perturbation_modality": "genetic",
+      "cell_assay": "flow cytometry",
+      "evidence_source": "primary",
+      "delta": "Increased frequency of Rorγt+ CD4+ T cells (Th17 polarization)",
+      "mechanism": "No mechanism described",
+      "mechanism_source": "",
+      "experiment_confidence": "validated",
+      "sample_size": "n=3-6 mice per group",
+      "is_self_loop": false
+    },
+    {
+      "index": 6,
+      "starting_cell_state": "Resting CD4+ T cell",
+      "ending_cell_state": "Resting CD4+ T cell",
+      "species": "Mus musculus",
+      "description_of_perturbation": "T-cell-specific deletion of Prmt7 (Prmt7FL/FL; CD4-Cre)",
+      "context": "Prmt7FL/FL and Prmt7 cKO C57BL/6J mice, spleen, in vivo",
+      "perturbation_modality": "genetic",
+      "cell_assay": "flow cytometry",
+      "evidence_source": "primary",
+      "delta": "Decreased Gata3+ CD4+ T cells (reduced Th2 profile); CD4+ single-positive frequency unchanged — no positive phenotype gain measured",
+      "mechanism": "No mechanism described",
+      "mechanism_source": "",
+      "experiment_confidence": "validated",
+      "sample_size": "n=3-6 mice per group",
+      "is_self_loop": true
+    },
+    {
+      "index": 7,
+      "starting_cell_state": "Treg",
+      "ending_cell_state": "Treg",
+      "species": "Mus musculus",
+      "description_of_perturbation": "T-cell-specific deletion of Prmt7 (Prmt7FL/FL; CD4-Cre)",
+      "context": "Prmt7FL/FL and Prmt7 cKO C57BL/6J mice, spleen, in vivo",
+      "perturbation_modality": "genetic",
+      "cell_assay": "flow cytometry",
+      "evidence_source": "primary",
+      "delta": "No change in FoxP3+ regulatory T cell frequency; Prmt7 loss does not alter Treg differentiation",
+      "mechanism": "No mechanism described",
+      "mechanism_source": "",
+      "experiment_confidence": "validated",
+      "sample_size": "n=3-6 mice per group",
+      "is_self_loop": true
+    },
+    {
+      "index": 8,
+      "starting_cell_state": "NK cell",
+      "ending_cell_state": "NK cell",
+      "species": "Mus musculus",
+      "description_of_perturbation": "T-cell-specific deletion of Prmt7 (Prmt7FL/FL; CD4-Cre)",
+      "context": "Prmt7FL/FL and Prmt7 cKO C57BL/6J mice, spleen, in vivo",
+      "perturbation_modality": "genetic",
+      "cell_assay": "flow cytometry",
+      "evidence_source": "primary",
+      "delta": "Increased NK cell frequency in spleen — abundance change without a distinct NK phenotype reported",
+      "mechanism": "No mechanism described",
+      "mechanism_source": "",
+      "experiment_confidence": "single_experiment",
+      "sample_size": "",
+      "is_self_loop": true
+    },
+    {
+      "index": 9,
+      "starting_cell_state": "Resting CD8+ T cell (Mus musculus)",
+      "ending_cell_state": "Activated CD8+ T cell (Mus musculus)",
+      "species": "Mus musculus",
+      "description_of_perturbation": "αCD3/CD28 bead activation for 72h (control Prmt7FL/FL T cells)",
+      "context": "Prmt7FL/FL C57BL/6J mice, spleen, in vitro",
+      "perturbation_modality": "signaling",
+      "cell_assay": "flow cytometry + CFSE proliferation assay",
+      "evidence_source": "primary",
+      "delta": "Standard activation: proliferation and CD25/CD69 upregulation, CD8+ population ~44.7% after 3 days of stimulation",
+      "mechanism": "No mechanism described",
+      "mechanism_source": "",
+      "experiment_confidence": "validated",
+      "sample_size": "n=6 mice per group",
+      "is_self_loop": false
+    },
+    {
+      "index": 10,
+      "starting_cell_state": "Resting CD8+ T cell (Mus musculus)",
+      "ending_cell_state": "Activated CD8+ T cell (Mus musculus)",
+      "species": "Mus musculus",
+      "description_of_perturbation": "Prmt7 genetic deletion (Prmt7FL/FL; CD4-Cre) combined with αCD3/CD28 activation for 72h",
+      "context": "Prmt7FL/FL and Prmt7 cKO C57BL/6J mice, spleen, in vitro",
+      "perturbation_modality": "genetic + signaling",
+      "cell_assay": "flow cytometry + CFSE proliferation assay + multiplex cytokine assay",
+      "evidence_source": "primary",
+      "delta": "~15% higher proliferation; CD8+ expansion 44.7%→67.1%; increased CD25 and CD69 (unstimulated and stimulated); increased secreted IFNγ, IL-3, MIP-1α, MIP-1β; decreased IL-17",
+      "mechanism": "NF-κB pathway activation following Prmt7 loss; CD8+ expansion is abolished by the NF-κB inhibitor BAY 11-7082",
+      "mechanism_source": "explicitly_described",
+      "experiment_confidence": "validated",
+      "sample_size": "n=6 mice per group",
+      "is_self_loop": false
+    },
+    {
+      "index": 11,
+      "starting_cell_state": "Resting CD4+ T cell",
+      "ending_cell_state": "Activated CD4+ T cell",
+      "species": "Mus musculus",
+      "description_of_perturbation": "Prmt7 genetic deletion (Prmt7FL/FL; CD4-Cre) combined with αCD3/CD28 activation for 72h",
+      "context": "Prmt7FL/FL and Prmt7 cKO C57BL/6J mice, spleen, in vitro",
+      "perturbation_modality": "genetic + signaling",
+      "cell_assay": "flow cytometry",
+      "evidence_source": "primary",
+      "delta": "Increased CD25 and CD69 expression; CD4+ population modestly decreased in frequency relative to control",
+      "mechanism": "No mechanism described",
+      "mechanism_source": "",
+      "experiment_confidence": "validated",
+      "sample_size": "n=6 mice per group",
+      "is_self_loop": false
+    },
+    {
+      "index": 12,
+      "starting_cell_state": "Resting CD8+ T cell (Mus musculus)",
+      "ending_cell_state": "Activated CD8+ T cell (Mus musculus)",
+      "species": "Mus musculus",
+      "description_of_perturbation": "PRMT7 catalytic inhibitor SGC3027 (10 µM) with αCD3/CD28 activation, applied to control Prmt7FL/FL T cells",
+      "context": "Prmt7FL/FL C57BL/6J mice, spleen, in vitro",
+      "perturbation_modality": "chemical + signaling",
+      "cell_assay": "flow cytometry",
+      "evidence_source": "primary",
+      "delta": "SGC3027 did NOT promote CD8+ expansion; instead decreased CD8+ from ~30% to ~11% with a modest CD4+ increase — opposite of the Prmt7 cKO phenotype",
+      "mechanism": "Catalytic PRMT7 inhibition does not phenocopy deletion, indicating a non-catalytic function of PRMT7 drives CD8+ expansion",
+      "mechanism_source": "explicitly_described",
+      "experiment_confidence": "validated",
+      "sample_size": "n=3 mice per group",
+      "is_self_loop": false
+    },
+    {
+      "index": 13,
+      "starting_cell_state": "Resting CD8+ T cell (Mus musculus)",
+      "ending_cell_state": "Transcriptionally reprogrammed CD8+ T cell",
+      "species": "Mus musculus",
+      "description_of_perturbation": "T-cell-specific deletion of Prmt7 (Prmt7FL/FL; CD4-Cre); CD8+ T cells sorted and profiled",
+      "context": "Prmt7FL/FL and Prmt7 cKO C57BL/6J mice, spleen, in vivo",
+      "perturbation_modality": "genetic",
+      "cell_assay": "RNA-seq + qPCR",
+      "evidence_source": "primary",
+      "delta": "Transcriptional reprogramming: upregulated NF-κB1, NF-κB2, RelA, RelB and target genes (iNos, ICAM, Bcl-2, Bcl-xL, CD25); increased STAT5A/RELA/STAT3/MYC/ATF4/ATF5/CREB/FOS/ELK/SRF TF activity; decreased NAB2 repressor activity; downregulated apoptosis/programmed-cell-death genes; enriched TCR and IL-2 signaling",
+      "mechanism": "PRMT7 associates with RelA (p65) and restricts its nuclear translocation; loss of PRMT7 activates NF-κB (validated by co-IP, cell fractionation and luciferase)",
+      "mechanism_source": "explicitly_described",
+      "experiment_confidence": "validated",
+      "sample_size": "n=3 independent experiments",
+      "is_self_loop": false
+    },
+    {
+      "index": 14,
+      "starting_cell_state": "Melanoma cell (Mus musculus)",
+      "ending_cell_state": "NF-κB-activated melanoma cell",
+      "species": "Mus musculus",
+      "description_of_perturbation": "CRISPR/Cas9 knockout of Prmt7 (sgPRMT7) in B16.F10 cells (TNFα used for immunofluorescence; NF-κB inhibitor BAY 11-7082 used to test dependence)",
+      "context": "B16.F10 murine melanoma line, in vitro",
+      "perturbation_modality": "genetic",
+      "cell_assay": "western blot + luciferase reporter assay + IF",
+      "evidence_source": "primary",
+      "delta": "Increased nuclear p65 accumulation (reversed by BAY 11-7082); enhanced p65 nuclear staining after TNFα; ~3-fold higher NF-κB luciferase activity",
+      "mechanism": "PRMT7 loss releases p65 from cytoplasmic restriction, enabling nuclear translocation and NF-κB transactivation",
+      "mechanism_source": "explicitly_described",
+      "experiment_confidence": "validated",
+      "sample_size": "n=2-3 independent experiments",
+      "is_self_loop": false
+    },
+    {
+      "index": 15,
+      "starting_cell_state": "Melanoma cell (Mus musculus)",
+      "ending_cell_state": "NF-κB-repressed melanoma cell",
+      "species": "Mus musculus",
+      "description_of_perturbation": "Overexpression of GFP-PRMT7 (wild-type or catalytically dead PRMT7DEAD) in B16.F10 cells",
+      "context": "B16.F10 murine melanoma line, in vitro",
+      "perturbation_modality": "genetic",
+      "cell_assay": "IF + luciferase reporter assay",
+      "evidence_source": "primary",
+      "delta": "Increased cytoplasmic p65 retention; dose-dependent repression of p65-driven NF-κB luciferase by both PRMT7WT and PRMT7DEAD",
+      "mechanism": "PRMT7 retains p65 in the cytoplasm and represses NF-κB independently of its methyltransferase activity",
+      "mechanism_source": "explicitly_described",
+      "experiment_confidence": "validated",
+      "sample_size": "n=3 independent experiments",
+      "is_self_loop": false
+    },
+    {
+      "index": 16,
+      "starting_cell_state": "Activated CD8+ T cell (Mus musculus)",
+      "ending_cell_state": "Activated CD8+ T cell (Mus musculus)",
+      "species": "Mus musculus",
+      "description_of_perturbation": "NF-κB inhibitor BAY 11-7082 (10 µM, last 6h) added to αCD3/CD28-stimulated Prmt7 cKO T cells",
+      "context": "Prmt7 cKO C57BL/6J mice, spleen, in vitro",
+      "perturbation_modality": "chemical",
+      "cell_assay": "flow cytometry",
+      "evidence_source": "primary",
+      "delta": "Abolished the Prmt7 cKO-driven increase in CD8+ T cell frequency, restoring it to control levels — CD8+ expansion is NF-κB-dependent",
+      "mechanism": "The enhanced CD8+ expansion in Prmt7 cKO requires NF-κB signaling",
+      "mechanism_source": "explicitly_described",
+      "experiment_confidence": "validated",
+      "sample_size": "n=3 mice per group",
+      "is_self_loop": true
+    },
+    {
+      "index": 17,
+      "starting_cell_state": "Melanoma cell (Mus musculus)",
+      "ending_cell_state": "Melanoma cell (Mus musculus)",
+      "species": "Mus musculus",
+      "description_of_perturbation": "MS54 PRMT7 PROTAC degrader (0.1-10 µM); negative-control analogs MS54N1/MS54N2 and rescue with SGC3027, VHL101, MG132 or MLN4924",
+      "context": "B16.F10 murine melanoma line, in vitro",
+      "perturbation_modality": "chemical",
+      "cell_assay": "western blot + qPCR",
+      "evidence_source": "primary",
+      "delta": "Concentration-dependent PRMT7 protein degradation (DC50 ~2.4 µM, Dmax ~79%) via the ubiquitin-proteasome/neddylation pathway (blocked by MG132, MLN4924, SGC3027, VHL101; not by MS54N1/N2); Prmt7 mRNA unchanged — target-engagement validation, no distinct whole-cell phenotype reported",
+      "mechanism": "MS54 recruits the VHL E3 ligase to PRMT7 for proteasomal degradation",
+      "mechanism_source": "explicitly_described",
+      "experiment_confidence": "validated",
+      "sample_size": "n=3 biological replicates",
+      "is_self_loop": true
+    },
+    {
+      "index": 18,
+      "starting_cell_state": "Resting CD8+ T cell (Mus musculus)",
+      "ending_cell_state": "Activated CD8+ T cell (Mus musculus)",
+      "species": "Mus musculus",
+      "description_of_perturbation": "MS54 PRMT7 degrader (3 µM) with αCD3/CD28 activation for 72h (control Prmt7FL/FL T cells)",
+      "context": "Prmt7FL/FL C57BL/6J mice, spleen, in vitro",
+      "perturbation_modality": "chemical + signaling",
+      "cell_assay": "flow cytometry + CFSE proliferation assay + western blot + qPCR",
+      "evidence_source": "primary",
+      "delta": "~20% increased proliferation; CD8+ expansion ~15%→~30%; increased CD25 and CD69; increased nuclear and phosphorylated p65; increased NF-κB target genes and IL-2, IL-6, TNFα, IFNγ — phenocopies Prmt7 cKO",
+      "mechanism": "MS54-mediated PRMT7 degradation activates NF-κB (increased nuclear/phospho-p65 and target-gene expression)",
+      "mechanism_source": "explicitly_described",
+      "experiment_confidence": "validated",
+      "sample_size": "n=6 mice per group",
+      "is_self_loop": false
+    },
+    {
+      "index": 19,
+      "starting_cell_state": "Resting CD4+ T cell",
+      "ending_cell_state": "Activated CD4+ T cell",
+      "species": "Mus musculus",
+      "description_of_perturbation": "MS54 PRMT7 degrader (3 µM) with αCD3/CD28 activation for 72h (control Prmt7FL/FL T cells)",
+      "context": "Prmt7FL/FL C57BL/6J mice, spleen, in vitro",
+      "perturbation_modality": "chemical + signaling",
+      "cell_assay": "flow cytometry",
+      "evidence_source": "primary",
+      "delta": "Increased CD25 and CD69 expression in CD4+ T cells",
+      "mechanism": "PRMT7 degradation-associated NF-κB activation",
+      "mechanism_source": "inferred_from_data",
+      "experiment_confidence": "single_experiment",
+      "sample_size": "n=6 mice per group",
+      "is_self_loop": false
+    },
+    {
+      "index": 20,
+      "starting_cell_state": "Melanoma cell (Mus musculus)",
+      "ending_cell_state": "Apoptotic melanoma cell (Mus musculus)",
+      "species": "Mus musculus",
+      "description_of_perturbation": "Co-culture with MS54 (3 µM)-pretreated, pre-activated CD8+ CTLs at effector-to-target ratio 10:1 for 48h",
+      "context": "B16.F10 murine melanoma line co-cultured with mouse CD8+ CTLs, in vitro",
+      "perturbation_modality": "environmental",
+      "cell_assay": "live-cell imaging",
+      "evidence_source": "primary",
+      "delta": "Increased caspase-3/7 activation and apoptosis of B16.F10 targets relative to vehicle-treated CTL co-cultures",
+      "mechanism": "Enhanced cytotoxic function of PRMT7-degraded CD8+ CTLs",
+      "mechanism_source": "explicitly_described",
+      "experiment_confidence": "validated",
+      "sample_size": "n=3 independent experiments",
+      "is_self_loop": false
+    },
+    {
+      "index": 21,
+      "starting_cell_state": "Resting CD8+ T cell (Mus musculus)",
+      "ending_cell_state": "Activated CD8+ T cell (Mus musculus)",
+      "species": "Mus musculus",
+      "description_of_perturbation": "MS54 (3 µM) treatment of ex vivo IL-2-activated OT-I CD8+ T cells for 72h, then adoptive transfer into B16.F10-OVA tumor-bearing mice ± anti-PD-L1",
+      "context": "OT-I TCR-transgenic C57BL/6J CD8+ T cells activated in vitro, transferred in vivo into B16.F10-OVA-bearing C57BL/6J mice",
+      "perturbation_modality": "chemical + signaling",
+      "cell_assay": "western blot",
+      "evidence_source": "primary",
+      "delta": "Sustained PRMT7 degradation for >10 days ex vivo; adoptively transferred MS54-treated OT-I CTLs conferred markedly reduced tumor growth and improved survival, further enhanced when combined with anti-PD-L1",
+      "mechanism": "PRMT7 degradation enhances antigen-specific CD8+ effector antitumor function",
+      "mechanism_source": "explicitly_described",
+      "experiment_confidence": "validated",
+      "sample_size": "n=5 mice per group",
+      "is_self_loop": false
+    },
+    {
+      "index": 22,
+      "starting_cell_state": "Resting CD8+ T cell (Homo sapiens)",
+      "ending_cell_state": "Activated CD8+ T cell (Homo sapiens)",
+      "species": "Homo sapiens",
+      "description_of_perturbation": "MS54 (1 or 3 µM) treatment of NY-ESO-1 TCR-engineered human CD8+ T cells co-cultured with HLA-matched NY-ESO-1+ 624mel melanoma",
+      "context": "Human donor NY-ESO-1 TCR-engineered CD8+ T cells co-cultured with 624mel, in vitro",
+      "perturbation_modality": "chemical + signaling",
+      "cell_assay": "flow cytometry + ELISA + live-cell imaging",
+      "evidence_source": "primary",
+      "delta": "Increased CD8+ T cell counts (expansion); increased CD69 and CD137; elevated Ki-67; increased IFNγ secretion; enhanced dose- and E:T-dependent cytotoxic killing of 624mel",
+      "mechanism": "PRMT7 degradation enhances antigen-specific human CD8+ effector responses",
+      "mechanism_source": "inferred_from_data",
+      "experiment_confidence": "validated",
+      "sample_size": "n=4 biological replicates",
+      "is_self_loop": false
+    },
+    {
+      "index": 23,
+      "starting_cell_state": "Melanoma cell (Homo sapiens)",
+      "ending_cell_state": "Apoptotic melanoma cell (Homo sapiens)",
+      "species": "Homo sapiens",
+      "description_of_perturbation": "Co-culture with NY-ESO-1 TCR human CD8+ T cells pretreated with MS54 (1 or 3 µM) at various effector-to-target ratios",
+      "context": "624mel human melanoma line co-cultured with human NY-ESO-1 CD8+ T cells, in vitro",
+      "perturbation_modality": "environmental",
+      "cell_assay": "live-cell imaging",
+      "evidence_source": "primary",
+      "delta": "Dose- and E:T-dependent increase in caspase-3/7 apoptosis of 624mel; strongest at E:T 10:1 with 3 µM MS54",
+      "mechanism": "Enhanced cytotoxicity of PRMT7-degraded human CTLs",
+      "mechanism_source": "explicitly_described",
+      "experiment_confidence": "validated",
+      "sample_size": "",
+      "is_self_loop": false
+    },
+    {
+      "index": 24,
+      "starting_cell_state": "CCRF-CEM T cell",
+      "ending_cell_state": "NF-κB-activated CCRF-CEM T cell",
+      "species": "Homo sapiens",
+      "description_of_perturbation": "MS54 treatment and activation of human CCRF-CEM T cells",
+      "context": "Human CCRF-CEM T-lymphoblastic leukemia line, in vitro",
+      "perturbation_modality": "chemical + signaling",
+      "cell_assay": "IF",
+      "evidence_source": "primary",
+      "delta": "Significantly increased nuclear-to-cytoplasmic p65 fluorescence ratio; markedly increased p65 nuclear translocation upon activation",
+      "mechanism": "MS54-mediated PRMT7 loss enhances p65 (NF-κB) nuclear translocation",
+      "mechanism_source": "explicitly_described",
+      "experiment_confidence": "single_experiment",
+      "sample_size": "",
+      "is_self_loop": false
+    }
+  ],
+  "acronyms": [
+    {
+      "acronym": "PROTAC",
+      "definition": "PROteolysis TArgeting Chimera",
+      "category": "reagent",
+      "note": "Bifunctional degrader linking a target ligand to an E3 ligase ligand"
+    },
+    {
+      "acronym": "MS54",
+      "definition": "First-in-class PRMT7 PROTAC degrader (SGC8158 warhead linked to VHL101 via alkyl linker)",
+      "category": "reagent",
+      "note": "Lead degrader; DC50 ~2.4 µM, Dmax ~79%"
+    },
+    {
+      "acronym": "MS54N1",
+      "definition": "MS54 negative-control analog with epimerized VHL101 ligand (disrupts VHL binding)",
+      "category": "reagent",
+      "note": "Does not induce PRMT7 degradation"
+    },
+    {
+      "acronym": "MS54N2",
+      "definition": "MS54 negative-control analog with isopropylidene-protected SGC8158 ribose (prevents PRMT7 binding)",
+      "category": "reagent",
+      "note": "Does not induce PRMT7 degradation"
+    },
+    {
+      "acronym": "SGC8158",
+      "definition": "Potent and selective PRMT7 inhibitor used as the MS54 warhead",
+      "category": "reagent",
+      "note": "Poorly cell-permeable on its own"
+    },
+    {
+      "acronym": "SGC3027",
+      "definition": "Cell-permeable prodrug of the PRMT7 inhibitor SGC8158",
+      "category": "reagent",
+      "note": "Catalytic inhibitor; did not phenocopy Prmt7 deletion"
+    },
+    {
+      "acronym": "VHL101",
+      "definition": "Von Hippel-Lindau (VHL) E3 ligase ligand",
+      "category": "reagent",
+      "note": "Used to recruit VHL for MS54-mediated degradation"
+    },
+    {
+      "acronym": "BAY 11-7082",
+      "definition": "NF-κB pathway inhibitor",
+      "category": "reagent",
+      "note": "Used in vitro (10 µM) and in vivo (5 mg/kg)"
+    },
+    {
+      "acronym": "Bortezomib",
+      "definition": "Proteasome inhibitor used as an NF-κB inhibitor in vivo",
+      "category": "reagent",
+      "note": "1 mg/kg i.p. in tumor experiments"
+    },
+    {
+      "acronym": "MG132",
+      "definition": "Proteasome inhibitor",
+      "category": "reagent",
+      "note": "Blocked MS54-induced PRMT7 degradation"
+    },
+    {
+      "acronym": "MLN4924",
+      "definition": "Neddylation inhibitor",
+      "category": "reagent",
+      "note": "Blocked MS54-induced PRMT7 degradation"
+    },
+    {
+      "acronym": "CFSE",
+      "definition": "Carboxyfluorescein succinimidyl ester",
+      "category": "reagent",
+      "note": "Dilution used to measure T cell proliferation"
+    },
+    {
+      "acronym": "anti-PD-L1",
+      "definition": "Anti-programmed death-ligand 1 antibody immunotherapy",
+      "category": "reagent",
+      "note": "200 µg/mouse i.p. in adoptive-transfer model"
+    },
+    {
+      "acronym": "αCD3/CD28",
+      "definition": "Anti-CD3/anti-CD28 T-cell activation beads/antibodies",
+      "category": "reagent",
+      "note": "Standard T cell stimulation for 72h"
+    },
+    {
+      "acronym": "CD4-Cre",
+      "definition": "CD4 promoter-driven Cre recombinase transgene",
+      "category": "model",
+      "note": "Drives T-cell-specific gene deletion"
+    },
+    {
+      "acronym": "Prmt7FL/FL",
+      "definition": "Prmt7 conditional (floxed) allele mouse",
+      "category": "model",
+      "note": "Control genotype without Cre"
+    },
+    {
+      "acronym": "Prmt7 cKO",
+      "definition": "Prmt7FL/FL; CD4-Cre conditional knockout mouse",
+      "category": "model",
+      "note": "T-cell-specific Prmt7 deletion on C57BL/6J background"
+    },
+    {
+      "acronym": "OT-I",
+      "definition": "TCR-transgenic mice expressing an MHC class I-restricted TCR specific for the OVA-derived SIINFEKL epitope",
+      "category": "model",
+      "note": "Source of antigen-specific CD8+ T cells for ACT"
+    },
+    {
+      "acronym": "sgPRMT7",
+      "definition": "CRISPR/Cas9 Prmt7-knockout B16.F10 melanoma cells (sgCTL = control guide)",
+      "category": "model",
+      "note": "Used for NF-κB mechanistic assays"
+    },
+    {
+      "acronym": "RNA-seq",
+      "definition": "RNA sequencing",
+      "category": "protocol",
+      "note": "Transcriptomic profiling of sorted CD8+ T cells"
+    },
+    {
+      "acronym": "RT-qPCR",
+      "definition": "Reverse transcription quantitative PCR",
+      "category": "protocol",
+      "note": "Validated NF-κB and target-gene expression"
+    },
+    {
+      "acronym": "BioID",
+      "definition": "Proximity-dependent biotin identification coupled to mass spectrometry",
+      "category": "protocol",
+      "note": "Reanalyzed to identify PRMT7 interactors (RelA)"
+    },
+    {
+      "acronym": "GO",
+      "definition": "Gene Ontology enrichment analysis",
+      "category": "protocol",
+      "note": "Applied to differential gene expression"
+    },
+    {
+      "acronym": "ELISA",
+      "definition": "Enzyme-linked immunosorbent assay",
+      "category": "protocol",
+      "note": "Measured IFNγ in culture supernatants"
+    },
+    {
+      "acronym": "FACS",
+      "definition": "Fluorescence-activated cell sorting / flow cytometry",
+      "category": "protocol",
+      "note": "Immunophenotyping and cell counting"
+    },
+    {
+      "acronym": "IncuCyte",
+      "definition": "Live-cell imaging system for real-time cytotoxicity/apoptosis (Caspase-3/7 dye)",
+      "category": "protocol",
+      "note": "Used for killing assays"
+    },
+    {
+      "acronym": "ACT",
+      "definition": "Adoptive cell transfer/therapy",
+      "category": "protocol",
+      "note": "Transfer of MS54-treated OT-I CTLs"
+    },
+    {
+      "acronym": "E:T",
+      "definition": "Effector-to-target ratio",
+      "category": "protocol",
+      "note": "Cytotoxicity assay parameter (e.g., 10:1)"
+    },
+    {
+      "acronym": "MFI",
+      "definition": "Mean fluorescence intensity",
+      "category": "protocol",
+      "note": "Reported for Ki-67 labeling"
+    }
+  ],
+  "extraction_warning": "",
+  "version": 1,
+  "alternatives": [
+    "/lfs/ampere2/0/kuanpang/papers2cell/papers2cells/outputs/2026_post_jan/immunology_top300/2026-07-13_18-30-15/6d5a1835-7ba5-1014-ab3c-a79db0dbaec0.extraction.json"
+  ]
+}

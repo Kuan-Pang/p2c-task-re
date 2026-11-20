@@ -5,9 +5,10 @@ task gives the solver a set of revealed findings and asks for a withheld result,
 gold answer, a rubric and a standalone grader (deterministic checks plus an LLM judge). v1 tasks are
 single-turn with no tools. [PLAN.md](PLAN.md) has the design and milestones, and
 [docs/task_format.md](docs/task_format.md) is the binding contract for a task folder and its grading.
-The repo is at M0, the harness: data readers, the LLM client and spend ledger, the grader, the packager,
-the in-process runner, a container-free Harbor environment and agent, and three hand-built tasks. The
-generation stages arrive in M1.
+M0 built the harness: data readers, the LLM client and spend ledger, the grader, the packager, the
+in-process runner, a container-free Harbor environment and agent, and three hand-built tasks. M1 adds the
+synthesis pipeline ([docs/pipeline.md](docs/pipeline.md) is its contract): seed selection, fact sheets, the
+candidate loop through the gates, packaging and the hand-review bundle.
 
 ## Setup
 
@@ -19,6 +20,60 @@ source ~/.api_keys          # ANTHROPIC_API_KEY, OPENAI_API_KEY: needed only for
 Run every command from the repo root.
 
 ## Commands
+
+**Pipeline: the M1 pilot.** Five pinned train papers (configs/experiment/pilot.yaml) → about ten questions
+for hand review. The stages run in order: `facts` (S1: each pilot paper's material and its fact sheet),
+`select` (S0 seeds, dropped where the fact sheet does not support them, and the abstract-leak gate), `candidates` (each kept seed through S2 and the gates S3 → leak →
+V1 → V3 → S6 → S5 → V4 → V5 → V2 → D, revising on failure), `package` (the final selection into `dataset/`)
+and `review`.
+
+```bash
+source ~/.api_keys
+uv run p2c-pipeline +experiment=pilot --cfg job                     # print the config, run nothing
+uv run p2c-pipeline +experiment=pilot                               # → outputs/runs/pilot/<timestamp>/
+uv run p2c-pipeline +experiment=pilot run_name=smoke 'pilot.papers=[2026.05.28.728506]' \
+    pilot.candidates_per_paper=3 pilot.max_tasks=3 pilot.min_backward=0 pilot.min_forward=0 \
+    budget_usd=8 concurrency=3                                         # a one-paper smoke run
+uv run p2c-pipeline +experiment=pilot hydra.run.dir=outputs/runs/pilot/<timestamp>   # resume
+uv run p2c-pipeline +experiment=pilot hydra.run.dir=... run_stages=[package,review]  # re-select, re-review
+```
+
+What a pilot run folder holds:
+
+```
+pipeline.log  config.json  calls.jsonl     the log (one line per gate result), the config, the ledger
+papers/<paper_id>/                         paper.txt, paper.json, extraction.json, facts.json
+seeds.jsonl                                every seed with its status (kept / dropped) and the reason
+candidates/<task_id>/status.json           accepted or dropped: version, gate, reason, cost_usd, revisions
+candidates/<task_id>/v<N>/                 recipe.json, the task folder, gates.json, attack.json, answers/,
+                                           probes/ and the panel trials of V2 and D
+dataset/                                   the final selection as Harbor task folders, and dataset.toml
+review/                                    index.md, one <task_id>.md per question, verdicts.csv
+```
+
+**Review**: open `review/index.md`, read each question's page (the instruction as the solver sees it, the
+gold and its derivation with each step's licensing quote, the rubric, every gate's verdict, one closed-book
+answer per panel model), and fill in `review/verdicts.csv` (`accept`, `fix` or `reject`, plus a note).
+Writing the bundle again keeps the verdicts already there; a question that has left the selection keeps
+its row, after the others, with its note marked "(no longer selected)", and its page is removed.
+
+**Revisions.** A version that fails a gate with feedback is revised, up to `stages.candidate.max_revisions`
+(3) times. The revision starts from the version that got furthest through the gates (the latest on a tie),
+and the architect is told every failed version oldest first: that version's failing feedback in full, and
+one line per other version, marked "already fixed" only when the base got past that version's gate, so it
+does not reintroduce an old problem. The architect may withdraw a seed it cannot make sound (dropped
+at S2, "architect withdrew: …"), and S5 may judge a question unworkable (dropped at S5).
+
+**Resume** by passing the run folder as `hydra.run.dir`, with the run's own overrides: a paper's
+facts.json, seeds.jsonl, a candidate's status.json, a version's recipe.json and each gate result already in
+its gates.json are not redone (these files are replaced atomically, so a kill never leaves one cut
+short), and the ledger reloads calls.jsonl, so `budget_usd` covers every attempt (raise it to finish a run
+that stopped at its cap). Only `run_name`, `run_stages`, `budget_usd` and `concurrency` may differ from
+config.json. An API error (after the client's own retries) ends only its candidate, without a status.json —
+also when it leaves V2's panel short of valid trials or stops a judge — and the stage's last log line
+counts them: resume to retry them. `stages.candidate.max_usd` caps each
+candidate's spend; candidates run `concurrency` at a time, and each V2 or D panel runs up to `concurrency`
+trials of its own.
 
 **Pipeline: evaluate a dataset in-process.** Hydra composes `configs/`. The config is validated before
 anything runs, so a misspelled key in a YAML file fails with one line per bad key.
@@ -38,7 +93,7 @@ judge call, with its cost), `pipeline.log`, `eval/summary.json` and
 resumes it: a finished stage or trial is not run again. `nop` is free; `oracle` calls the judge; a model
 agent (any role in `models.roles`; `panel` means each of its models) calls the solver and the judge.
 `budget_usd=…` caps the run's spend, and `stages.grading.judge_samples=1` cuts the judge calls to a third.
-`+experiment=pilot` and `+experiment=full` stop at once and say which milestone adds each of their stages.
+`+experiment=full` stops at once: its `audit` stage (S9) arrives in M2.
 
 **Grade one answer** with the same `grade.py` every task ships in its `tests/`:
 
@@ -89,14 +144,18 @@ uv run harbor job regrade outputs/jobs/<job> -p examples/tasks -e p2c_task_re.ha
 
 ```
 configs/              Hydra values: pipeline.yaml, data/, models/ (the role roster), families/, stages/, experiment/
-src/p2c_task_re/      cli.py → config.py (schema) → run.py (stage order); llm.py, ledger.py; evaluate.py (runner)
+src/p2c_task_re/      cli.py → config.py (schema) → run.py (stage order, candidate loop); context.py (model
+                      calls by role), records.py (run-folder records); llm.py, ledger.py; evaluate.py (runner)
   grading/            grade.py + judge_prompt.md, standalone, copied into every task's tests/
-  stages/             package.py (S10) and its templates/
+  stages/             select (S0), facts (S1), architect (S2), build (S3 + leak), critic (S5), adversary (S6),
+                      package (S10), review; prompts/*.md and templates/
+  gates/              provenance (V1), derivability (V3), uniqueness (V4), separation (V5), wellposed (V2),
+                      difficulty (D); prompts/*.md
   data/               extraction-JSON, .meca and JATS readers
   harbor_env.py       LocalEnvironment;  harbor_agent.py  SingleShotAgent
 examples/tasks/       three hand-built tasks (F2 forward, F4 backward, F5); see its README
 tests/                offline tests and fixtures; tests/live/ calls real APIs or reads /lfs
-docs/                 task_format.md and the M0 notes
+docs/                 task_format.md (task + grading contract), pipeline.md (M1 stage contract), M0 notes
 containers/           p2c-base.def, the Apptainer recipe for the singularity profile
 scripts/              harbor.sbatch (one Harbor shard), probe_refusals.py (the M0 refusal probe)
 outputs/              run folders (gitignored)
@@ -113,6 +172,10 @@ source ~/.api_keys && uv run pytest -m live tests/live/test_judge_live.py -q -s 
 source ~/.api_keys && uv run pytest -m live tests/live/test_evaluate_live.py -q -s   # in-process, <= $2
 source ~/.api_keys && uv run pytest -m live tests/live/test_harbor_live.py -q -s     # harbor CLI, <= $1
 uv run pytest -m live tests/live/test_corpus_live.py -q                              # reads /lfs, no API
+source ~/.api_keys && uv run pytest -m live tests/live/test_select_facts_live.py -q -s  # S0 + S1, ~$0.30
+source ~/.api_keys && uv run pytest -m live tests/live/test_architect_live.py -q -s     # S2 + S3 + leak, < $1
+source ~/.api_keys && uv run pytest -m live tests/live/test_gates_a_live.py -q -s       # V1 V3 S6 S5 V4, < $1
+source ~/.api_keys && uv run pytest -m live tests/live/test_gates_b_live.py -q -s       # V5 V2 D + review, <= $4
 ```
 
 Live tests are marked `@pytest.mark.live` and are deselected by default. Each one calls a real API (which

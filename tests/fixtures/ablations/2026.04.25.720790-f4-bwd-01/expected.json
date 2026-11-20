@@ -3,7 +3,7 @@
   "family": "F4",
   "tau": 0.7,
   "w_core": 0.6,
-  "judge_points_total": 13,
+  "judge_points_total": 14,
   "note": "Verdicts are what a careful judge should return per criterion id under the judge protocol in docs/task_format.md section 6 (one criterion at a time, evidence quote must occur verbatim and outside masked spans, a hedge does not satisfy a criterion). Scores are recomputed from those verdicts by the formulas in section 6.",
   "gold": {
     "file": "../../../../examples/tasks/2026.04.25.720790-f4-bwd-01/tests/gold.json",

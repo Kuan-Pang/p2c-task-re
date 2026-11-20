@@ -1,18 +1,30 @@
 # @package _global_
-# M1 pilot (PLAN §11): 5 train papers → 10 questions for hand review. Stages land in M1.
+# M1 pilot (PLAN §11): 5 train papers → 10 questions for hand review (docs/pipeline.md).
+#   uv run p2c-pipeline +experiment=pilot     # → outputs/runs/pilot/<timestamp>/review/index.md
 run_name: pilot
-run_stages: [select, facts, architect, build, critic, adversary, verify, difficulty, package, review]
+run_stages: [facts, select, candidates, package, review]   # S1 first: S0's leak gate votes on its facts
 budget_usd: 150
 stages:
   gates:
     difficulty:
       k: 3                  # reduced D, below the usual minimum: indicative only, never used for a cap
+    prior_only:
+      k: 3
 pilot:
   max_tasks: 10
   max_tasks_per_paper: 3
+  candidates_per_paper: 6   # seeds taken into the candidate loop per paper
+  min_backward: 3
+  min_forward: 5
+  max_per_family: 3
+  families: [F1, F2, F3, F4, F5, F7]   # F6 deferred to M2 (PLAN §11)
+  exclude_targets:          # the targets the hand-built M0 examples withhold: (paper_id, triplet)
+    - [2026.02.17.706358, 8]
+    - [2026.04.25.720790, 12]
+    - [2026.04.25.720790, 15]
   papers:                   # DOI suffixes, pinned so the pilot is reproducible
     - 2026.02.17.706358     # P1 Api5–FGF2, breast epithelium
     - 2026.03.11.710967     # P2 microglial CD22, Huntington's
     - 2026.04.25.720790     # P3 PRMT7 restricts CD8+ expansion
-    - 2026.04.08.717325     # P4 Cxcl11, zebrafish kidney regeneration
+    - 2026.05.04.722535     # P4 irreversible electroporation + anti-PD-1, mouse PDAC (replaced 717325)
     - 2026.05.28.728506     # P5 γc cytokines license IL-1 inflammation

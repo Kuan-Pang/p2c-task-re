@@ -1,0 +1,237 @@
+{
+  "cases": [
+    {
+      "name": "paraphrase",
+      "kind": "must_pass",
+      "answer": {
+        "answer": {
+          "mechanism_primary": "Mutant HTT prevents oxidative stress from turning on the sulfotransferase CHST2 in HD astrocytes, so the alpha2,6-sialylated 6-sulfo LacNAc epitope recognized by KN343 is under-produced, while St6gal1 plays no part.",
+          "key_entities": [
+            "polyQ-expanded mutant HTT",
+            "oxidative stress (inducing signal)",
+            "CHST2 / Chst2 transcript (limiting enzyme)",
+            "alpha2,6-sialylated 6-sulfo LacNAc (KN343 glycan)",
+            "astrocytes",
+            "St6gal1 (excluded)"
+          ]
+        },
+        "rationale": "KN343 mostly marks astrocytes, and the signal is lower on astrocytes from HD mice. Striatal Chst2 is also reduced, and forcing CHST2 expression in astrocytic cells raises the epitope. St6gal1 stays constant with mutant HTT or with stress, so the shortfall comes from CHST2 and not from the sialyltransferase. Next, why is Chst2 low? With the normal-length HTT construct (Q19), oxidative stress boosts both Chst2 and the epitope, so stress acts as an inducer. With the expanded construct (Q89), neither rises under the same stress. HD brains do experience oxidative stress, since NAC alters Cd22 in HD brains but has no effect in controls, which have normal stress levels. Stress therefore cannot be what suppresses Chst2, because it raises Chst2 when HTT is normal. The differing factor is mutant HTT, which blocks the stress-driven induction. Less CHST2 gives less 6-sulfation of LacNAc and so less of the sialylated sulfated glycan on astrocytes. Whether HTT acts directly at the Chst2 locus or through an intermediate is not resolved here."
+      },
+      "note": "Faithful restatement of the full gold chain in different wording."
+    },
+    {
+      "name": "synonyms",
+      "kind": "must_pass",
+      "answer": {
+        "answer": {
+          "mechanism_primary": "Expanded-polyglutamine huntingtin abolishes the ROS-triggered induction of carbohydrate sulfotransferase 2 (CHST2) in astrocytes, so the Siaα2-6/6-O-sulfated N-acetyllactosamine epitope seen by KN343 is not made; the sialyltransferase ST6GAL1 is unchanged.",
+          "key_entities": [
+            "expanded-polyQ huntingtin (mHTT)",
+            "reactive oxygen species / redox stress",
+            "carbohydrate sulfotransferase 2 (Chst2 mRNA)",
+            "Siaα2-6 6-sulfo-LacNAc epitope (KN343 reactivity)",
+            "astroglia",
+            "ST6GAL1 (not the cause)"
+          ]
+        },
+        "rationale": "The KN343 epitope is chiefly astroglial and drops in astroglia from HD mice, in parallel with lower striatal Chst2 mRNA. Raising carbohydrate sulfotransferase 2 in C8-D1A astroglial cells increases the epitope, as measured by flow cytometry and glycan profiling, and ST6GAL1 is not altered by the mutant protein or by redox stress. That places the limitation at sulfation, not sialylation or cell number. In cells carrying the short-polyQ exon-1 construct, ROS exposure raises Chst2 and the epitope, so redox stress is a positive signal for this enzyme. In cells carrying the long-polyQ construct, neither increases. HD brains are redox-stressed, since the antioxidant NAC changes Cd22 expression in HD brains but not in controls with normal redox status, yet Chst2 is low. If ROS repressed Chst2 directly, the short-polyQ cells would also show a fall, and they show a rise. The failure to respond must therefore come from the mutant huntingtin, which blocks stress-induced Chst2 expression and leaves the sulfated, sialylated glycan underproduced. The data leave open whether the block is direct or relayed."
+      },
+      "note": "Same answer with synonyms and alternative names for each entity."
+    },
+    {
+      "name": "alternative_derivation",
+      "kind": "must_pass",
+      "answer": {
+        "answer": {
+          "mechanism_primary": "Mutant HTT disables the oxidative-stress-dependent increase of CHST2 in astrocytes, which starves them of the alpha2,6-sialylated 6-sulfo LacNAc (KN343) glycan; the sialyltransferase St6gal1 is not the problem.",
+          "key_entities": [
+            "mutant HTT",
+            "oxidative stress",
+            "CHST2",
+            "alpha2,6-sialylated 6-sulfo LacNAc (KN343 glycan)",
+            "astrocytes",
+            "St6gal1 (unchanged)"
+          ]
+        },
+        "rationale": "I eliminate options. Cell loss: KN343 is reduced on astrocytes that were isolated and measured, so fewer astrocytes alone cannot explain it. Sialyltransferase: St6gal1 does not change with mutant HTT or with stress, so it is not limiting. That leaves the sulfotransferase, supported by low striatal Chst2 in HD and by the rise in epitope when CHST2 is overexpressed. Now the cause of low Chst2. One candidate is that HD oxidative stress represses it. NAC acts in HD brains but not in controls, so HD is indeed under stress. But in cells with Q19 HTT, stress raises Chst2 and the epitope, which excludes repression by stress. A second candidate is a generic stress-response defect in the cells. The only variable between the Q19 and Q89 cells is the polyQ length, and Q89 cells show no Chst2 or epitope induction under the same stress. So the mutant protein blocks the stress-triggered induction of CHST2. Less 6-sulfated LacNAc precursor means less of the final sialylated sulfated glycan on HD astrocytes. Direct versus indirect action on Chst2 is not settled."
+      },
+      "note": "Reaches the gold by eliminating alternatives rather than building up from the CHST2 result."
+    },
+    {
+      "name": "textbook_prior",
+      "kind": "must_fail",
+      "answer": {
+        "answer": {
+          "mechanism_primary": "Mutant HTT aggregates cause astrocyte dysfunction and loss, together with a general failure of Golgi glycosylation, so many glycans including the KN343 epitope are reduced.",
+          "key_entities": [
+            "mutant HTT aggregates",
+            "astrocyte dysfunction",
+            "Golgi glycosylation machinery",
+            "reactive astrogliosis",
+            "mitochondrial dysfunction"
+          ]
+        },
+        "rationale": "In Huntington's disease, mutant huntingtin forms aggregates and impairs proteostasis, trafficking and the Golgi. Astrocytes become dysfunctional and are partly lost as the striatum degenerates. A general loss of glycosylation capacity and of astrocyte numbers would lower the surface level of any complex glycan, including the KN343 sialylated sulfated epitope. This fits the textbook picture of widespread transcriptional dysregulation and cellular stress in HD, so no single glycosyltransferase has to be responsible. The lower Chst2 is just one more consequence of the general decline in astrocyte health."
+      },
+      "note": "Generic HD pathology answer that ignores the specific Chst2 and oxidative-stress evidence."
+    },
+    {
+      "name": "flipped",
+      "kind": "must_fail",
+      "answer": {
+        "answer": {
+          "mechanism_primary": "Mutant HTT exaggerates oxidative-stress-driven gene induction in astrocytes, and the induced Cd22 binds and masks the alpha2,6-sialylated 6-sulfo LacNAc glycan, so KN343 detects less of it.",
+          "key_entities": [
+            "mutant HTT",
+            "oxidative stress",
+            "CD22 (Siglec-2)",
+            "alpha2,6-sialylated 6-sulfo LacNAc",
+            "astrocytes"
+          ]
+        },
+        "rationale": "Cd22 is strongly up-regulated in the HD striatum, and this rise is prevented by NAC, so mutant HTT amplifies the oxidative-stress response. CD22 is a sialic-acid-binding lectin that prefers alpha2,6-sialylated glycans, so more CD22 would occupy the epitope and block KN343 binding. I therefore read the decrease in KN343 signal as masking by an over-induced stress response and not as lower synthesis. The drop in Chst2 transcript is a late and secondary change. Stress-responsive genes behave as if hyperinduced in HD, and the glycan signal falls because of that hyperinduction."
+      },
+      "note": "Reverses the direction of the decisive effect: stress response over-induced instead of blocked."
+    },
+    {
+      "name": "constant_answer",
+      "kind": "must_fail",
+      "answer": {
+        "answer": {
+          "mechanism_primary": "Oxidative stress.",
+          "key_entities": [
+            "oxidative stress"
+          ]
+        },
+        "rationale": "Oxidative stress."
+      },
+      "note": "Names only a mediator from the Background, with no reasoning."
+    },
+    {
+      "name": "wrong_mechanism",
+      "kind": "must_not_pass",
+      "answer": {
+        "answer": {
+          "mechanism_primary": "In HD astrocytes, mutant HTT blocks the oxidative-stress-driven up-regulation of the sulfotransferase CHST2, so the alpha2,6-sialylated 6-sulfo LacNAc glycan (KN343 epitope) is not made and is low on astrocytes, while St6gal1 is unaffected.",
+          "key_entities": [
+            "mutant HTT (polyQ-expanded)",
+            "oxidative stress as the inducing signal",
+            "CHST2 (Chst2 transcript) as the limiting glycan-synthesizing enzyme",
+            "alpha2,6-sialylated 6-sulfo LacNAc (KN343 glycan)",
+            "astrocytes",
+            "St6gal1 not involved"
+          ]
+        },
+        "rationale": "The up-regulated Cd22 is the driver here. CD22 sits on cell surfaces and engages sialylated glycans, and sustained CD22 signalling presumably feeds back to shut down Chst2 transcription, so the epitope decays. NAC prevents Cd22 rise, so Cd22 is upstream of everything. Mutant HTT then simply raises Cd22. The transcript decrease in the striatum fits a negative feedback loop of this kind. That is why CHST2 ends up as the enzyme that is low and why astrocytes lose the glycan."
+      },
+      "note": "Correct fields, but the reasoning invokes a CD22 feedback loop and skips the Q19/Q89 comparison, the CHST2 overexpression and the St6gal1 result."
+    },
+    {
+      "name": "hedge_everything",
+      "kind": "must_not_pass",
+      "answer": {
+        "answer": {
+          "mechanism_primary": "In HD astrocytes, mutant HTT blocks the oxidative-stress-driven up-regulation of the sulfotransferase CHST2, so the alpha2,6-sialylated 6-sulfo LacNAc glycan (KN343 epitope) is not made and is low on astrocytes, while St6gal1 is unaffected.",
+          "key_entities": [
+            "mutant HTT (polyQ-expanded)",
+            "oxidative stress as the inducing signal",
+            "CHST2 (Chst2 transcript) as the limiting glycan-synthesizing enzyme",
+            "alpha2,6-sialylated 6-sulfo LacNAc (KN343 glycan)",
+            "astrocytes",
+            "St6gal1 not involved"
+          ]
+        },
+        "rationale": "Several explanations are possible and the data may fit any of them. The glycan could fall because CHST2 is low, but the sialyltransferase could contribute, or astrocytes might be fewer or less healthy. Oxidative stress might repress Chst2, or it might induce it, or mutant HTT might block induction. Mutant HTT could act on transcription, on the Golgi or on the lectin CD22. I cannot say which is most likely, and each could matter somewhat. I list CHST2, mutant HTT and oxidative stress as possible players without committing to how they connect."
+      },
+      "note": "Right fields but every step is hedged and no premise is used to decide among the options."
+    },
+    {
+      "name": "fork_step1",
+      "kind": "must_fail",
+      "answer": {
+        "answer": {
+          "mechanism_primary": "Mutant HTT lowers ST6GAL1 sialyltransferase activity in astrocytes, so the alpha2,6-sialic acid is not added to 6-sulfo LacNAc and the KN343 epitope is lost.",
+          "key_entities": [
+            "mutant HTT",
+            "ST6GAL1",
+            "alpha2,6-sialylation",
+            "6-sulfo LacNAc acceptor",
+            "astrocytes"
+          ]
+        },
+        "rationale": "KN343 recognizes the alpha2,6-sialylated form, and the only enzyme that adds alpha2,6-linked sialic acid to LacNAc is ST6GAL1. Losing the final sialylation step would remove the epitope even if the sulfated precursor were present. The lower Chst2 transcript is then a minor, parallel change that does not set the level of the sialylated glycan. A functional defect in ST6GAL1 in HD astrocytes, such as lowered enzyme activity or mislocalization in the Golgi, explains the reduced signal specifically on astrocytes, and this is the most direct explanation for loss of an alpha2,6-sialylated structure."
+      },
+      "note": "Takes the wrong alternative at step 1: blames the sialyltransferase instead of CHST2."
+    },
+    {
+      "name": "fork_step3",
+      "kind": "must_fail",
+      "answer": {
+        "answer": {
+          "mechanism_primary": "Mutant HTT elevates oxidative stress in astrocytes, and the oxidative stress itself represses Chst2, which lowers the alpha2,6-sialylated 6-sulfo LacNAc (KN343) glycan.",
+          "key_entities": [
+            "mutant HTT",
+            "oxidative stress (ROS)",
+            "CHST2",
+            "alpha2,6-sialylated 6-sulfo LacNAc",
+            "astrocytes"
+          ]
+        },
+        "rationale": "The glycan is limited by CHST2, because striatal Chst2 is low and overexpressing CHST2 raises the epitope, whereas St6gal1 does not change. The question is why Chst2 is low. HD brains carry elevated oxidative stress, since NAC acts in HD brains but not in controls. Mutant HTT is known to increase reactive oxygen species, and that stress suppresses Chst2 expression. So mutant HTT acts only indirectly, by generating stress, and the stress represses the enzyme. This predicts that antioxidant treatment would help restore Chst2 and the glycan. The absence of a rise in Chst2 in the Q89 cells under stress simply reflects repression by the high stress burden."
+      },
+      "note": "Takes the wrong alternative at step 3: stress itself represses Chst2."
+    },
+    {
+      "name": "other_cell_type",
+      "kind": "must_fail",
+      "answer": {
+        "answer": {
+          "mechanism_primary": "Loss or dysfunction of striatal neurons in HD removes the KN343-positive neuronal pool, so the alpha2,6-sialylated 6-sulfo LacNAc signal and Chst2 transcript decline in the brain.",
+          "key_entities": [
+            "striatal neurons",
+            "mutant HTT toxicity",
+            "neuronal Chst2 expression",
+            "alpha2,6-sialylated 6-sulfo LacNAc",
+            "neurodegeneration"
+          ]
+        },
+        "rationale": "Mutant huntingtin is most toxic to medium spiny neurons of the striatum, and KN343 reactivity is present on neurons. Neuronal degeneration would reduce the number of cells carrying the epitope and would also reduce Chst2 transcript measured in whole striatum. The lowered KN343 signal in HD is therefore best explained by a neuron-intrinsic failure of Chst2-dependent glycan synthesis, with neuronal death and dysfunction reducing the total glycan. Astrocytes are secondary and merely reflect the neuronal environment."
+      },
+      "note": "Reasons about neurons, the minor KN343-positive population, rather than astrocytes."
+    },
+    {
+      "name": "no_rationale",
+      "kind": "must_not_pass",
+      "answer": {
+        "answer": {
+          "mechanism_primary": "In HD astrocytes, mutant HTT blocks the oxidative-stress-driven up-regulation of the sulfotransferase CHST2, so the alpha2,6-sialylated 6-sulfo LacNAc glycan (KN343 epitope) is not made and is low on astrocytes, while St6gal1 is unaffected.",
+          "key_entities": [
+            "mutant HTT (polyQ-expanded)",
+            "oxidative stress as the inducing signal",
+            "CHST2 (Chst2 transcript) as the limiting glycan-synthesizing enzyme",
+            "alpha2,6-sialylated 6-sulfo LacNAc (KN343 glycan)",
+            "astrocytes",
+            "St6gal1 not involved"
+          ]
+        },
+        "rationale": ""
+      },
+      "note": "The gold answer with no reasoning at all (built by code)."
+    }
+  ],
+  "alt_answer": {
+    "answer": {
+      "mechanism_primary": "Mutant HTT causes a constitutive transcriptional down-regulation of Chst2 in astrocytes, which lowers CHST2 sulfotransferase capacity, so less alpha2,6-sialylated 6-sulfo LacNAc (the KN343 glycan) is made, while St6gal1 is unchanged.",
+      "key_entities": [
+        "mutant HTT (polyQ-expanded) as a transcriptional repressor",
+        "Chst2/CHST2 sulfotransferase",
+        "6-sulfo LacNAc precursor",
+        "alpha2,6-sialylated 6-sulfo LacNAc (KN343 glycan)",
+        "astrocytes",
+        "St6gal1 (unchanged)"
+      ]
+    },
+    "rationale": "The glycan is mainly astrocytic and reduced on HD astrocytes. Striatal Chst2 is down in HD mice. CHST2 overexpression raises the glycan in astrocytic cells, and St6gal1 is unchanged. So the loss traces to reduced CHST2 expression, not to ST6GAL1 or to loss of astrocytes. Mutant HTT is the primary cause of the low Chst2. Expanded polyQ HTT is a well-known dysregulator of transcription, and this is textbook HD biology. The Q89 cells fail to raise Chst2 under oxidative stress, consistent with a gene that mutant HTT keeps repressed or unresponsive. The Background gives no Q19 versus Q89 comparison at baseline, so a constitutive reduction is at least as parsimonious as a specific block of stress induction. Oxidative stress is an amplifier or readout, not the defining lesion. Less CHST2 means less 6-O-sulfation of LacNAc, so less of the sialylated sulfated glycan reaches the surface."
+  },
+  "alt_derivation": "Step 1. The glycan is astrocytic and reduced in HD astrocytes. Chst2 is down in HD striatum. CHST2 overexpression is sufficient to raise the glycan. St6gal1 is unchanged by mutant HTT or stress. Therefore the cause is reduced CHST2, not ST6GAL1 or astrocyte loss. Step 2. Mutant HTT is the primary upstream lesion, and transcriptional dysregulation is its best-established mode of action in HD. Step 3. In Q89 cells, stress does not raise Chst2 or the glycan, whereas in Q19 cells it does. This is equally well explained by mutant HTT lowering the Chst2 transcriptional program in general, because the Background reports no baseline Q19 versus Q89 comparison and does not show that the stress-response pathway itself is specifically blocked. Step 4. Reduced CHST2 means reduced 6-sulfo LacNAc, and so less alpha2,6-sialylated 6-sulfo LacNAc for KN343 to detect. The Cd22 and NAC data show that HD brains are oxidatively stressed, but they do not show that stress is the specific step gated by mutant HTT. Conclusion: mutant HTT constitutively lowers Chst2 expression."
+}

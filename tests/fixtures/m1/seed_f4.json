@@ -1,0 +1,58 @@
+{
+  "seed_id": "2026.04.25.720790-f4-bwd-s01",
+  "paper_id": "2026.04.25.720790",
+  "family": "F4",
+  "direction": "backward",
+  "target": [
+    12
+  ],
+  "context": [
+    0,
+    9,
+    13,
+    15,
+    16,
+    17
+  ],
+  "distractors": [
+    10,
+    18
+  ],
+  "reveal": [
+    "starting_cell_state",
+    "ending_cell_state",
+    "delta",
+    "cell_assay",
+    "context"
+  ],
+  "withhold": [
+    "description_of_perturbation",
+    "perturbation_modality",
+    "mechanism"
+  ],
+  "tier": "A'",
+  "flags": [],
+  "token_leak": 0.36,
+  "entailment": {
+    "entailed": false,
+    "votes": [
+      {
+        "model": "gpt-6.1-sol",
+        "verdict": "not_entailed",
+        "evidence": "The abstract names the PROTAC degrader MS54 and the genetic deletion but no catalytic inhibitor, and states no CD8+ fraction for any arm."
+      },
+      {
+        "model": "claude-sonnet-5-5",
+        "verdict": "not_entailed",
+        "evidence": "Title and abstract say PRMT7 restricts CD8+ expansion; neither mentions SGC3027 or a loss of CD8+ cells under catalytic inhibition."
+      },
+      {
+        "model": "gpt-6.1-sol",
+        "verdict": "not_entailed",
+        "evidence": "Nothing in the abstract distinguishes the three perturbations, so the outcome cannot be assigned to one of them from it."
+      }
+    ]
+  },
+  "status": "kept",
+  "reason": null
+}

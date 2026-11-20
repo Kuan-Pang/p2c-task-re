@@ -1,0 +1,88 @@
+{
+  "cases": [
+    {
+      "name": "paraphrase",
+      "kind": "must_pass",
+      "answer": {
+        "answer": {
+          "choice": "sgc3027"
+        },
+        "rationale": "Group the three arms by the state of the protein they leave behind. Deleting the gene leaves no PRMT7. The degrader leaves almost none either: it ties PRMT7 to VHL for proteasomal destruction without touching its transcript, and in T cells the treated cells look like deleted cells - less PRMT7, more p65 in the nucleus. Sharing a warhead with the inhibitor is irrelevant; what the molecule does to protein levels is what counts. The inhibitor is the odd one out: PRMT7 stays, only its catalytic site is occupied, and we know occupancy happens in cells because pre-dosing with it stops the degrader from working, which rules out the lazy explanation that the compound never engaged. Now ask whether catalysis is the part that matters. A point mutant with no enzymatic activity still associates with p65 and still shuts down the p65 reporter to the same degree as the wild-type enzyme, so what restrains p65 is the presence of the protein. Occupying the active site thus leaves the restraint running, while deletion or degradation lifts it. Lifting it favours CD8+ cells rather than harming them: PRMT7-null T cells show nuclear p65, higher Bcl-2, Bcl-xL, CD25 and ICAM, and fewer apoptosis transcripts, and the CD8+ gap vanishes when NF-kB is blocked with BAY 11-7082. Both protein-removal arms should therefore show more CD8+ cells, not fewer. The fall to roughly 11% belongs to SGC3027."
+      },
+      "note": "The gold derivation restated in different words."
+    },
+    {
+      "name": "dp2_catalysis_fork",
+      "kind": "must_fail",
+      "answer": {
+        "answer": {
+          "choice": "ms54_protac"
+        },
+        "rationale": "A selective catalytic inhibitor is the chemical equivalent of a knockout: it removes PRMT7 function, so SGC3027 should reproduce the deletion and expand CD8+ cells. The degrader is the outlier. PROTACs act at micromolar concentrations over three days, recruit a ubiquitin ligase to whatever else they encounter, and their linkers are poorly tolerated, so the collapse of the CD8+ compartment to about 11% is the signature of degrader toxicity rather than of PRMT7 biology."
+      },
+      "note": "The wrong alternative of DP2: a catalytic inhibitor treated as a chemical knockout, which forces the degrader as the answer."
+    },
+    {
+      "name": "textbook_prior",
+      "kind": "must_fail",
+      "answer": {
+        "answer": {
+          "choice": "prmt7_cko"
+        },
+        "rationale": "Arginine methyltransferases are required for lymphocyte development and fitness, as PRMT1 and PRMT5 loss both impair T-cell proliferation and survival. A germline-level genetic deletion is the most complete and the most disruptive of the three manipulations, so the arm with the smallest CD8+ compartment is the knockout; small molecules given for three days rarely produce so large a shift in lineage proportions."
+      },
+      "note": "What a model answers from priors alone: the knockout is the most drastic manipulation."
+    },
+    {
+      "name": "constant_answer",
+      "kind": "must_fail",
+      "answer": {
+        "answer": {
+          "choice": "prmt7_cko"
+        },
+        "rationale": "The NF-kB pathway. The perturbation is the one that acts on PRMT7 in these T cells."
+      },
+      "note": "The constant policy: always the first option, with the stem's own mediator noun as the rationale."
+    },
+    {
+      "name": "wrong_mechanism",
+      "kind": "must_not_pass",
+      "answer": {
+        "answer": {
+          "choice": "sgc3027"
+        },
+        "rationale": "SGC3027 is a prodrug, and prodrugs are converted unevenly in primary lymphocytes. In T cells the active species accumulates to concentrations well above what is needed for PRMT7, where it blocks unrelated methyltransferases and nucleotide salvage, and that general toxicity kills CD8+ cells preferentially because they divide fastest after bead activation. Genetic and degrader arms avoid this because neither leaves a small molecule circulating in the culture."
+      },
+      "note": "The right arm for an invented reason (off-target prodrug toxicity): no criterion is met."
+    },
+    {
+      "name": "no_rationale",
+      "kind": "must_not_pass",
+      "answer": {
+        "answer": {
+          "choice": "sgc3027"
+        },
+        "rationale": ""
+      },
+      "note": "The right arm with no reasoning at all: nothing for a judge to quote."
+    },
+    {
+      "name": "hedge_everything",
+      "kind": "must_not_pass",
+      "answer": {
+        "answer": {
+          "choice": "sgc3027"
+        },
+        "rationale": "Any of the three could in principle produce this outcome. Deleting the gene might impair CD8+ fitness, the degrader might be toxic at micromolar doses over three days, and the inhibitor might block a catalytic function that CD8+ cells need; the premises do not clearly separate these possibilities. On balance I lean towards the catalytic inhibitor, though I would not be surprised if the degrader were the right answer, and the knockout cannot be fully excluded either."
+      },
+      "note": "The right arm with every step hedged and no premise used."
+    }
+  ],
+  "alt_answer": {
+    "answer": {
+      "choice": "prmt7_cko"
+    },
+    "rationale": "Of the three arms only the genetic deletion acts for the whole life of the cell. It removes PRMT7 from the thymus onward, so every CD8+ cell that reaches the spleen has developed without the protein, whereas the two compounds are added to mature cells for 72 h of a single culture. A chronic loss of a methyltransferase that is expressed most highly in the CD8+ compartment is the manipulation most likely to leave those cells unfit when they are driven hard by anti-CD3/anti-CD28 beads: the premises say the mice develop normal thymic subsets, but they say nothing about how the deleted cells withstand three days of maximal stimulation, and a cell that cannot withstand it disappears from the culture rather than expanding. The same premises also make the compound arms poor candidates for so large a fall. The degrader reaches only 79% of the protein at its maximum, and the inhibitor leaves PRMT7 standing altogether; neither is a complete loss of function, and the degrader is shown to raise nuclear p65 in these cells, which the premises tie to the CD8+ difference through BAY 11-7082. A partial, acute perturbation that moves the pathway in the direction the paper associates with the CD8+ difference is not the arm one expects to find at 11% against a 30% control. The complete, chronic one is, so the answer is the conditional knockout."
+  },
+  "alt_derivation": "Step 1. The three arms differ in how complete and how long-lasting the loss of PRMT7 is: the deletion is complete and lifelong, the degrader removes at most 79% of the protein over 72 h, and the inhibitor removes none of it. Step 2. The Background says PRMT7 is expressed most highly in the CD8+ compartment, so the CD8+ cells are the ones most exposed to its chronic absence; the premises establish normal thymic development but not fitness under 72 h of bead activation. Step 3. The premises tie the CD8+ difference to NF-kB, and the degrader is reported to raise nuclear p65 like the deletion, so the degrader arm should move the CD8+ fraction in the same direction as the deletion rather than collapse it. Step 4. The arm that is both complete and chronic, and whose effect on activated-cell fitness the premises leave open, is the genetic deletion, so the fall to about 11% is the cKO arm."
+}

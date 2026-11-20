@@ -1,0 +1,920 @@
+{
+  "paper_id": "2026.03.11.710967",
+  "facts": [
+    {
+      "fact_id": "f01",
+      "kind": "result",
+      "statement": "RT-qPCR of post-mortem caudate nucleus showed CD22 and Siglec-16 transcripts significantly upregulated in HD subjects compared with non-HD subjects.",
+      "quote": "Notably, CD22 and Siglec-16 levels were significantly upregulated in the caudate nuclei of HD subjects.",
+      "start": 29857,
+      "end": 29960,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        0
+      ]
+    },
+    {
+      "fact_id": "f02",
+      "kind": "result",
+      "statement": "Reanalysis of a public snRNA-seq dataset from post-mortem caudate and putamen of HD patients showed CD22 significantly upregulated in microglia but not in oligodendrocytes.",
+      "quote": "revealed that CD22 is significantly upregulated in microglia but not in oligodendrocytes, suggesting a potential role in microglial function in HD",
+      "start": 30477,
+      "end": 30623,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        0
+      ]
+    },
+    {
+      "fact_id": "f03",
+      "kind": "result",
+      "statement": "In the striatum of R6/2 HD mice, Cd22 transcript was significantly increased at 10 weeks and further increased at 13 weeks, with no increase at 7 weeks.",
+      "quote": "RT-qPCR results showed that Cd22 transcripts were significantly upregulated in the striatum of HD mice at 10 weeks of age (symptomatic stage) and further increased at 13 weeks (late stage). No increase in Cd22 expression was observed at 7 weeks of age (pre-symptomatic stage) (Figure 1b).",
+      "start": 30775,
+      "end": 31063,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        1
+      ]
+    },
+    {
+      "fact_id": "f04",
+      "kind": "result",
+      "statement": "Mass cytometry of mouse microglia showed a CD22-positive subset (Metacluster 8) that was less prominent in wild-type microglia and significantly expanded in HD microglia.",
+      "quote": "In addition, we found that the CD22-positive subset was less prominent in wild-type microglia but significantly expanded in HD microglia (Metacluster 8, Figure 2b-d).",
+      "start": 32456,
+      "end": 32622,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        1
+      ]
+    },
+    {
+      "fact_id": "f05",
+      "kind": "result",
+      "statement": "The CD22-enriched microglial cluster (Metacluster 8) expresses high levels of the disease-associated microglia gene AXL and low levels of the homeostatic gene P2RY12.",
+      "quote": "Importantly, CD22 is enriched in a cluster of microglia (Metacluster 8, Figure 2e) that also expresses a high level of disease-associated microglia (DAM) genes (i.e., AXL), and low levels of homeostasis gene (i.e., P2RY12) (Figure 2f).",
+      "start": 32220,
+      "end": 32455,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        1
+      ]
+    },
+    {
+      "fact_id": "f06",
+      "kind": "result",
+      "statement": "Flow cytometry independently validated the mass cytometry finding, confirming CD22 upregulation at both transcript and protein levels in HD mice.",
+      "quote": "This observation was further validated by flow cytometry (Figure S2), confirming that CD22 is upregulated at both the transcript and protein levels.",
+      "start": 32623,
+      "end": 32771,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        1
+      ]
+    },
+    {
+      "fact_id": "f07",
+      "kind": "result",
+      "statement": "CD68 protein and transcript levels were significantly reduced in microglia from HD mouse brains, indicating diminished phagocytic activity.",
+      "quote": "In contrast, both protein and transcript levels of CD68 were significantly reduced in microglia from HD brains, indicating diminished phagocytic activity (Figure 7a-b, S10).",
+      "start": 40481,
+      "end": 40654,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        1
+      ]
+    },
+    {
+      "fact_id": "f08",
+      "kind": "result",
+      "statement": "Microglial homeostatic markers CX3CR1, P2RY12 and MerTK were unchanged in HD mice and unaffected by CD22 deletion.",
+      "quote": "Levels of homeostatic markers (including CX3CR1, P2RY12, and MerTK [37, 38]) were unchanged in HD mice and unaffected by CD22 deletion (Figure S13a-c).",
+      "start": 42098,
+      "end": 42249,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        1
+      ]
+    },
+    {
+      "fact_id": "f09",
+      "kind": "result",
+      "statement": "Overexpression of CD22 in BV2 microglial cells impaired uptake of pHrodo Red-conjugated Zymosan beads.",
+      "quote": "We found that over-expression of CD22 impairs the phagocytic uptake of pHrodo Red-conjugated Zymosan beads (Figure 3a-b).",
+      "start": 33303,
+      "end": 33424,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        2
+      ]
+    },
+    {
+      "fact_id": "f10",
+      "kind": "result",
+      "statement": "Neonatal primary microglia from CD22-knockout mice showed enhanced phagocytosis compared with wild-type primary microglia.",
+      "quote": "Phagocytic function was similarly assessed in neonatal primary microglia derived from wild-type (CD22WT) and CD22-knockout (CD22KO) mice. Knockout of CD22 enhanced the phagocytic function of primary microglia.",
+      "start": 64935,
+      "end": 65144,
+      "section": "figure_legend",
+      "reported": true,
+      "triplets": [
+        2,
+        3
+      ]
+    },
+    {
+      "fact_id": "f11",
+      "kind": "result",
+      "statement": "BV2 cells expressing either wild-type CD22 or the sialic acid-binding-deficient CD22R130A showed reduced phagocytosis compared with control BV2 cells, indicating suppression is independent of sialic acid binding.",
+      "quote": "Our results show that both BV2-CD22WT and BV2-CD22R130A cells exhibited reduced phagocytic activity compared to control BV2-miR9T cells (Figure 3e-f).",
+      "start": 34516,
+      "end": 34666,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        4
+      ]
+    },
+    {
+      "fact_id": "f12",
+      "kind": "result",
+      "statement": "CD22 overexpression in BV2 cells did not change expression of pro-inflammatory (Il1b, Il6) or anti-inflammatory (Il10) cytokines upon LPS stimulation.",
+      "quote": "On the other hand, CD22 over-expression did not affect the expression of pro-inflammatory cytokines (e.g., IL-1β (ll1b) and IL-6 (ll6)) or anti-inflammatory cytokines (e.g., IL-10 (ll10)) upon LPS stimulation (Figure S7b-c).",
+      "start": 33542,
+      "end": 33766,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        5
+      ]
+    },
+    {
+      "fact_id": "f13",
+      "kind": "result",
+      "statement": "CD22 overexpression in BV2 cells did not alter oxidative stress markers (Hif1a, Nfe2l2) or the oxidative stress-induced inflammation marker Ptgs2 under elevated oxidative stress.",
+      "quote": "Likewise, CD22 over-expression did not alter the expression of oxidative stress markers (e.g., HIF1α (Hif1a) and NRF2 (Nfe2l2)) or oxidative stress-induced inflammation markers (e.g., COX-2 (Ptgs2)) following elevated oxidative stress (Figure S7d-e).",
+      "start": 33767,
+      "end": 34017,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        6
+      ]
+    },
+    {
+      "fact_id": "f14",
+      "kind": "result",
+      "statement": "Dectin-1 (Clec7a-V5) overexpression enabled HEK293T cells to take up Zymosan, and co-expression of CD22WT or CD22R130A significantly inhibited this uptake.",
+      "quote": "As expected, over-expression of Dectin-1 (Clec7a–V5) enabled HEK293T cells to uptake Zymosan, while co-expression of CD22WT or CD22R130A significantly inhibited Zymosan uptake (Figure 4b).",
+      "start": 35921,
+      "end": 36109,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        4,
+        7,
+        8
+      ]
+    },
+    {
+      "fact_id": "f15",
+      "kind": "result",
+      "statement": "A proximity ligation assay verified close molecular proximity between CD22 and Dectin-1 in co-expressing HEK293T cells.",
+      "quote": "a proximity ligation assay (PLA) further verified their close molecular proximity (Figure 4a).",
+      "start": 35826,
+      "end": 35920,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        8
+      ]
+    },
+    {
+      "fact_id": "f16",
+      "kind": "control",
+      "statement": "Co-expression of the ITIM-motif mutant CD22Y783/843/863F with Dectin-1 did not inhibit Zymosan uptake in HEK293T cells.",
+      "quote": "In contrast, co-expression of CD22Y783/843/863F did not inhibit Zymosan uptake (Figure 4c).",
+      "start": 36110,
+      "end": 36201,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        9
+      ]
+    },
+    {
+      "fact_id": "f17",
+      "kind": "mechanism",
+      "statement": "Anti-CD22 antibody Cy34.1 reduced surface CD22 on BV2-CD22 cells through enhanced internalization, with CD22 and Cy34.1 puncta colocalizing within cells.",
+      "quote": "As shown in Figure 5a, treatment with Cy34.1 resulted in reduced CD22 expression on the cell surface due to enhanced internalization, as evidenced by the colocalization of CD22 (red) and Cy34.1 (grey) puncta within cells.",
+      "start": 36910,
+      "end": 37131,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        10
+      ]
+    },
+    {
+      "fact_id": "f18",
+      "kind": "result",
+      "statement": "Cy34.1 significantly decreased surface CD22 on BV2-CD22 cells by immunocytochemistry and flow cytometry, and this depletion restored phagocytosis.",
+      "quote": "Treatment with Cy34.1 significantly decreased the surface level of CD22, as assessed by both immunocytochemistry and flow cytometry (Figure 5a-c). Importantly, the depletion of CD22 from the cell surface by Cy34.1 restored phagocytosis (Figure 5d).",
+      "start": 37455,
+      "end": 37703,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        10
+      ]
+    },
+    {
+      "fact_id": "f19",
+      "kind": "result",
+      "statement": "Cy34.1 treatment significantly increased uptake of both wild-type and HD brain-derived myelin debris by BV2-CD22 cells.",
+      "quote": "Flow cytometry revealed that Cy34.1 treatment significantly increased the uptake of both WT and HD myelin debris by BV2-CD22 cells (Figure 5e).",
+      "start": 37977,
+      "end": 38120,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        10
+      ]
+    },
+    {
+      "fact_id": "f20",
+      "kind": "result",
+      "statement": "Primary microglia from wild-type and CD22-knockout mice gave results consistent with Cy34.1 treatment of BV2-CD22 cells in the myelin debris uptake assay.",
+      "quote": "Consistent results were observed in primary microglia isolated from wild-type (CD22⁺/⁺) and CD22⁻/⁻ mice (Figure 5f).",
+      "start": 38121,
+      "end": 38238,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        10
+      ]
+    },
+    {
+      "fact_id": "f21",
+      "kind": "result",
+      "statement": "Absence of CD22 significantly improved rotarod performance in R6/2 HD mice.",
+      "quote": "The absence of CD22 significantly improved rotarod performance in HD mice (Figure 6b).",
+      "start": 39056,
+      "end": 39142,
+      "section": "results",
+      "reported": true,
+      "triplets": []
+    },
+    {
+      "fact_id": "f22",
+      "kind": "result",
+      "statement": "Widespread large mHTT aggregates were present in the striatum of 13-week-old HD mice with wild-type CD22.",
+      "quote": "Immunofluorescence staining revealed widespread large mHTT aggregates in the striatum of HDWT mice.",
+      "start": 39417,
+      "end": 39516,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        23
+      ]
+    },
+    {
+      "fact_id": "f23",
+      "kind": "result",
+      "statement": "The area and intensity of mHTT aggregates were significantly reduced in the striatum of HD mice lacking CD22 compared with HD mice with CD22.",
+      "quote": "Notably, the area and intensity of mHTT aggregates were significantly reduced in the striatum of HDKO mice (Figure 6c, d).",
+      "start": 39517,
+      "end": 39639,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        24
+      ]
+    },
+    {
+      "fact_id": "f24",
+      "kind": "result",
+      "statement": "The reduction of the medium spiny neuron marker Darpp32 in the HD striatum was mitigated by CD22 removal.",
+      "quote": "Additionally, the reduction of Darpp32, a marker for medium spiny neurons in the striatum, was mitigated by the removal of CD22 (Figure 6e, f).",
+      "start": 39640,
+      "end": 39783,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        23,
+        24
+      ]
+    },
+    {
+      "fact_id": "f25",
+      "kind": "result",
+      "statement": "CD68 fluorescence intensity in microglia was significantly higher in HD mice lacking CD22 than in HD mice with CD22, suggesting restored phagocytic function.",
+      "quote": "Importantly, CD68 fluorescence intensity was significantly higher in HDKO compared to HDWT brains, suggesting that CD22 deletion restores phagocytic function in HD microglia (Figure 9c).",
+      "start": 40655,
+      "end": 40841,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        22
+      ]
+    },
+    {
+      "fact_id": "f26",
+      "kind": "result",
+      "statement": "CD22 deletion prevented the expansion of Gal3-positive, pro-inflammatory-associated microglia seen in HD mice.",
+      "quote": "Importantly, CD22 deletion prevented the expansion of Gal3-positive microglia, which are closely associated with pro-inflammatory responses in HD (Figure 7h) [10].",
+      "start": 42387,
+      "end": 42550,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        22
+      ]
+    },
+    {
+      "fact_id": "f27",
+      "kind": "result",
+      "statement": "Microglial activation markers AXL and Gal3 were significantly elevated in HD mice.",
+      "quote": "In contrast, microglial activation markers, such as AXL and Gal3 [10, 37, 38], were significantly elevated in HD mice (Figure 7h, S13d).",
+      "start": 42250,
+      "end": 42386,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        22
+      ]
+    },
+    {
+      "fact_id": "f28",
+      "kind": "result",
+      "statement": "CD22 absence partially restored striatum, corpus callosum and cerebellum volumes in HD mice on MRI.",
+      "quote": "Notably, the absence of CD22 partially restored the volume of the striatum, corpus callosum, and cerebellum in HD mice",
+      "start": 41422,
+      "end": 41540,
+      "section": "results",
+      "reported": true,
+      "triplets": []
+    },
+    {
+      "fact_id": "f29",
+      "kind": "result",
+      "statement": "Flow cytometry with KN343 showed α2-6-sialylated 6-sulfo LacNAc predominantly on astrocytes and to a lesser extent on neurons in mouse brain.",
+      "quote": "In contrast, KN343-positive signals were predominantly present on astrocytes, based on both percentage and mean fluorescence intensity (MFI), and to a lesser extent on neurons (Figure 8d, S15b-c).",
+      "start": 45346,
+      "end": 45542,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        11
+      ]
+    },
+    {
+      "fact_id": "f30",
+      "kind": "result",
+      "statement": "The α2-6-sialylated 6-sulfo LacNAc ligand was significantly reduced in astrocytes isolated from HD mouse brains.",
+      "quote": "Importantly, the expression of this ligand was significantly reduced in astrocytes isolated from HD brains (Figure 8c).",
+      "start": 45543,
+      "end": 45662,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        11
+      ]
+    },
+    {
+      "fact_id": "f31",
+      "kind": "result",
+      "statement": "Chst2 transcript was significantly down-regulated in the striatum of 13-week-old HD mice.",
+      "quote": "Transcript levels of Chst2 were significantly down-regulated in the striatum of HD mice at 13 weeks of age.",
+      "start": 71937,
+      "end": 72044,
+      "section": "figure_legend",
+      "reported": true,
+      "triplets": [
+        11
+      ]
+    },
+    {
+      "fact_id": "f32",
+      "kind": "result",
+      "statement": "No KN343 signal was detected on oligodendrocytes or endothelial cells in mouse brain.",
+      "quote": "No KN343 signal was detected on oligodendrocytes or endothelial cells either (Figure 8d, S15d-e).",
+      "start": 45248,
+      "end": 45345,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        11
+      ]
+    },
+    {
+      "fact_id": "f33",
+      "kind": "result",
+      "statement": "CHST2 overexpression in C8-D1A astrocytes increased surface α2-6-sialylated 6-sulfo-LacNAc, confirmed by KN343 flow cytometry and glycomic analysis.",
+      "quote": "Flow cytometry using the KN343 antibody and glycomic analysis confirmed that CHST2 overexpression increased the surface expression of α2-6-sialylated 6-sulfo-LacNAc on C8-D1A cells (Figure 9a-b).",
+      "start": 46669,
+      "end": 46864,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        12
+      ]
+    },
+    {
+      "fact_id": "f34",
+      "kind": "result",
+      "statement": "EVs from C8-D1A-CHST2 cells carried significantly more KN343-positive signal than control EVs, with no difference in EV size or concentration by NTA.",
+      "quote": "The KN343-positive signals were significantly higher on EVs derived from C8-D1A–CHST2 cells compared with controls (Figure 9c).",
+      "start": 47782,
+      "end": 47909,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        12
+      ]
+    },
+    {
+      "fact_id": "f35",
+      "kind": "control",
+      "statement": "Co-culture of BV2-CD22 cells with C8-D1A-CHST2 cells produced no CD22 clustering.",
+      "quote": "However, when BV2-CD22 cells were co-cultured with C8-D1A–CHST2 cells, no CD22 clustering was observed (Figure S19)",
+      "start": 46865,
+      "end": 46980,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        15
+      ]
+    },
+    {
+      "fact_id": "f36",
+      "kind": "result",
+      "statement": "EVs from C8-D1A-CHST2 cells induced CD22 internalization in BV2-CD22 cells, with PKH26-labeled EVs colocalizing with CD22 puncta.",
+      "quote": "Importantly, EVs derived from C8-D1A–CHST2 induced internalization of CD22, as indicated by the colocalization of PKH26-labeled EVs (red) and CD22 (gray) puncta within cells (Figure 9e).",
+      "start": 48233,
+      "end": 48419,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        13
+      ]
+    },
+    {
+      "fact_id": "f37",
+      "kind": "result",
+      "statement": "Treatment with C8-D1A-CHST2-derived EVs significantly reduced surface CD22 levels on BV2-CD22 cells.",
+      "quote": "Flow cytometry analysis confirmed that treatment with C8-D1A–CHST2-derived EVs significantly reduced surface CD22 levels on BV2-CD22 cells (Figure 9f).",
+      "start": 48503,
+      "end": 48654,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        13
+      ]
+    },
+    {
+      "fact_id": "f38",
+      "kind": "setup",
+      "statement": "The effect of C8-D1A-CHST2 EVs on surface CD22 was assessed in both BV2-CD22WT and BV2-CD22R130A cells by flow cytometry (MFI); the legend wording on the R130A outcome is ambiguous.",
+      "quote": "EVs from C8-D1A–CHST2 astrocytes reduced surface CD22 in BV2-CD22WT but BV2-CD22R130A cells, as reflected by MFI.",
+      "start": 74862,
+      "end": 74975,
+      "section": "figure_legend",
+      "reported": true,
+      "triplets": [
+        14
+      ]
+    },
+    {
+      "fact_id": "f39",
+      "kind": "control",
+      "statement": "Expression of mutant HTT (HTTEx1-Q89) alone in BV2 cells did not induce CD22 upregulation.",
+      "quote": "Our results showed that expression of mHTT alone did not induce CD22 upregulation (Figure S20b).",
+      "start": 49279,
+      "end": 49375,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        16
+      ]
+    },
+    {
+      "fact_id": "f40",
+      "kind": "result",
+      "statement": "Among HD-related stimuli tested on BV2 cells, only oxidative stress specifically elevated CD22 expression.",
+      "quote": "Among these tested environmental factors, only oxidative stress specifically elevated CD22 expression (Figure 10a-e).",
+      "start": 49565,
+      "end": 49682,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        17
+      ]
+    },
+    {
+      "fact_id": "f41",
+      "kind": "result",
+      "statement": "Hydrogen peroxide-induced oxidative stress upregulated Cd22 transcript in both BV2-Q19 and BV2-Q89 cells.",
+      "quote": "Exposure to oxidative stress upregulates Cd22 transcript level in both BV2–Q19 (b) and BV2–Q89 (c) cells, as analyzed by qPCR analysis.",
+      "start": 75328,
+      "end": 75463,
+      "section": "figure_legend",
+      "reported": true,
+      "triplets": [
+        17
+      ]
+    },
+    {
+      "fact_id": "f42",
+      "kind": "control",
+      "statement": "Oxidative stress-induced upregulation was selective for CD22, as Siglec-E expression was unaffected.",
+      "quote": "This oxidative stress-mediated upregulation was selective for CD22, as Siglec-E expression remained unaffected (Figure S21).",
+      "start": 49683,
+      "end": 49807,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        17
+      ]
+    },
+    {
+      "fact_id": "f43",
+      "kind": "result",
+      "statement": "Oxidative stress also upregulated Cd22 in neonatal primary microglia, supporting that oxidative stress drives CD22 upregulation.",
+      "quote": "This finding was further confirmed in primary microglia (Figure 10f), supporting the conclusion that oxidative stress specifically drives CD22 upregulation.",
+      "start": 49808,
+      "end": 49964,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        17
+      ]
+    },
+    {
+      "fact_id": "f44",
+      "kind": "result",
+      "statement": "NAC given in drinking water to HD mice from 7 to 13 weeks prevented CD22 upregulation.",
+      "quote": "Importantly, NAC treatment effectively prevented CD22 upregulation (Figure 10h), supporting the role of oxidative stress in driving CD22 expression.",
+      "start": 50394,
+      "end": 50542,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        18
+      ]
+    },
+    {
+      "fact_id": "f45",
+      "kind": "control",
+      "statement": "In control brains with normal oxidative stress, NAC did not affect Cd22 or Sod1 expression.",
+      "quote": "In control brains, which exhibited normal levels of oxidative stress, NAC treatment did not affect the expression of Cd22 or Sod1, confirming the selectivity of the NAC treatment.",
+      "start": 50543,
+      "end": 50722,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        18
+      ]
+    },
+    {
+      "fact_id": "f46",
+      "kind": "result",
+      "statement": "Under oxidative stress, Chst2 was significantly upregulated in C8-D1A cells expressing HTTEx1-Q19 but not in those expressing HTTEx1-Q89.",
+      "quote": "However, upon exposure to oxidative stress, Chst2 expression was significantly upregulated in C8-D1A cells expressing HTTEx1-Q19 (C8-D1A–Q19), but not in those expressing HTTEx1-Q89 (C8-D1A–Q89) (Figure 11a).",
+      "start": 51216,
+      "end": 51424,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        19,
+        20
+      ]
+    },
+    {
+      "fact_id": "f47",
+      "kind": "result",
+      "statement": "KN343 flow cytometry showed increased α2-6-sialylated 6-sulfo LacNAc signal after oxidative stress in C8-D1A-Q19 but not C8-D1A-Q89 cells.",
+      "quote": "Flow cytometry using the KN343 antibody demonstrated increased α2-6-sialylated 6-sulfo LacNAc (KN343⁺) signal following oxidative stress in C8-D1A–Q19, but not in C8-D1A–Q89 cells.",
+      "start": 76837,
+      "end": 77017,
+      "section": "figure_legend",
+      "reported": true,
+      "triplets": [
+        19,
+        20
+      ]
+    },
+    {
+      "fact_id": "f48",
+      "kind": "result",
+      "statement": "Primary astrocytes from wild-type and HD mice gave results consistent with the C8-D1A cell lines, with oxidative stress upregulating Chst2 in WT but not HD astrocytes.",
+      "quote": "Consistent results were observed in primary astrocytes isolated from wild-type and HD mice (Figure 11c).",
+      "start": 51753,
+      "end": 51857,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        19,
+        20
+      ]
+    },
+    {
+      "fact_id": "f49",
+      "kind": "control",
+      "statement": "St6gal1 levels were unchanged by mutant HTT expression or by elevated oxidative stress.",
+      "quote": "No changes in the level of St6gal1 were observed with the expression of mutant HTT or under elevated oxidative stress (Figure 11a, c).",
+      "start": 51975,
+      "end": 52109,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        19,
+        20
+      ]
+    },
+    {
+      "fact_id": "f50",
+      "kind": "result",
+      "statement": "Chst2 expression in the striatum of HD mice was restored by NAC treatment.",
+      "quote": "In line with this, we found that Chst2 expression was effectively restored in HD mice treated with NAC (Figure 11d).",
+      "start": 51858,
+      "end": 51974,
+      "section": "results",
+      "reported": true,
+      "triplets": [
+        21
+      ]
+    }
+  ],
+  "triplets": [
+    {
+      "index": 0,
+      "verified": true,
+      "replicated": true,
+      "fact_ids": [
+        "f01",
+        "f02"
+      ],
+      "note": "Bulk caudate qPCR and a public snRNA-seq reanalysis both show CD22 up in HD; microglia specificity comes only from snRNA-seq."
+    },
+    {
+      "index": 1,
+      "verified": true,
+      "replicated": true,
+      "fact_ids": [
+        "f03",
+        "f04",
+        "f05",
+        "f06",
+        "f07",
+        "f08"
+      ],
+      "note": "TMEM119-low is not stated (only P2RY12-low); the oxidative stress mechanism is supported separately in later sections."
+    },
+    {
+      "index": 2,
+      "verified": true,
+      "replicated": true,
+      "fact_ids": [
+        "f09",
+        "f10"
+      ],
+      "note": ""
+    },
+    {
+      "index": 3,
+      "verified": true,
+      "replicated": true,
+      "fact_ids": [
+        "f09",
+        "f10"
+      ],
+      "note": ""
+    },
+    {
+      "index": 4,
+      "verified": true,
+      "replicated": true,
+      "fact_ids": [
+        "f11",
+        "f14"
+      ],
+      "note": ""
+    },
+    {
+      "index": 5,
+      "verified": true,
+      "replicated": false,
+      "fact_ids": [
+        "f12"
+      ],
+      "note": ""
+    },
+    {
+      "index": 6,
+      "verified": true,
+      "replicated": false,
+      "fact_ids": [
+        "f13"
+      ],
+      "note": ""
+    },
+    {
+      "index": 7,
+      "verified": true,
+      "replicated": false,
+      "fact_ids": [
+        "f14"
+      ],
+      "note": ""
+    },
+    {
+      "index": 8,
+      "verified": true,
+      "replicated": false,
+      "fact_ids": [
+        "f14",
+        "f15"
+      ],
+      "note": ""
+    },
+    {
+      "index": 9,
+      "verified": true,
+      "replicated": false,
+      "fact_ids": [
+        "f16"
+      ],
+      "note": ""
+    },
+    {
+      "index": 10,
+      "verified": true,
+      "replicated": true,
+      "fact_ids": [
+        "f17",
+        "f18",
+        "f19",
+        "f20"
+      ],
+      "note": "The primary microglia result is CD22 knockout versus wild-type, not Cy34.1 treatment of knockout cells."
+    },
+    {
+      "index": 11,
+      "verified": true,
+      "replicated": true,
+      "fact_ids": [
+        "f29",
+        "f30",
+        "f31",
+        "f32",
+        "f48"
+      ],
+      "note": "The mHTT/oxidative stress mechanism comes from the later cell-line experiments."
+    },
+    {
+      "index": 12,
+      "verified": true,
+      "replicated": true,
+      "fact_ids": [
+        "f33",
+        "f34"
+      ],
+      "note": "Flow cytometry and glycomics both show increased ligand."
+    },
+    {
+      "index": 13,
+      "verified": false,
+      "replicated": false,
+      "fact_ids": [
+        "f36",
+        "f37"
+      ],
+      "note": "Results report EV uptake, CD22 internalization and reduced surface CD22, but no phagocytosis assay with EVs; restored phagocytosis is not shown in the text."
+    },
+    {
+      "index": 14,
+      "verified": false,
+      "replicated": false,
+      "fact_ids": [
+        "f38"
+      ],
+      "note": "Only a garbled legend mentions CD22R130A cells ('WT but R130A'); the Results text does not report that EVs failed to reduce surface CD22 on R130A cells."
+    },
+    {
+      "index": 15,
+      "verified": true,
+      "replicated": false,
+      "fact_ids": [
+        "f35"
+      ],
+      "note": ""
+    },
+    {
+      "index": 16,
+      "verified": true,
+      "replicated": false,
+      "fact_ids": [
+        "f39"
+      ],
+      "note": ""
+    },
+    {
+      "index": 17,
+      "verified": true,
+      "replicated": true,
+      "fact_ids": [
+        "f40",
+        "f41",
+        "f42",
+        "f43"
+      ],
+      "note": ""
+    },
+    {
+      "index": 18,
+      "verified": true,
+      "replicated": false,
+      "fact_ids": [
+        "f44",
+        "f45"
+      ],
+      "note": "Text says NAC prevented upregulation; 'normalized toward WT' wording is from the abstract."
+    },
+    {
+      "index": 19,
+      "verified": true,
+      "replicated": true,
+      "fact_ids": [
+        "f46",
+        "f47",
+        "f48",
+        "f49"
+      ],
+      "note": "Primary WT astrocytes are reported for Chst2; KN343 increase is shown only for the cell line."
+    },
+    {
+      "index": 20,
+      "verified": true,
+      "replicated": true,
+      "fact_ids": [
+        "f46",
+        "f47",
+        "f48",
+        "f49"
+      ],
+      "note": ""
+    },
+    {
+      "index": 21,
+      "verified": true,
+      "replicated": false,
+      "fact_ids": [
+        "f50"
+      ],
+      "note": ""
+    },
+    {
+      "index": 22,
+      "verified": true,
+      "replicated": true,
+      "fact_ids": [
+        "f10",
+        "f25",
+        "f26",
+        "f27"
+      ],
+      "note": "CD68 restoration is in vivo; the independent phagocytosis evidence for CD22 loss is in primary microglia in vitro."
+    },
+    {
+      "index": 23,
+      "verified": true,
+      "replicated": false,
+      "fact_ids": [
+        "f22",
+        "f24"
+      ],
+      "note": "Text states aggregates in HDWT and 'reduction of Darpp32'; the WT comparison is implicit."
+    },
+    {
+      "index": 24,
+      "verified": true,
+      "replicated": false,
+      "fact_ids": [
+        "f23",
+        "f24"
+      ],
+      "note": "Phagocytic-clearance mechanism is the authors' interpretation, not directly tested for mHTT clearance."
+    }
+  ]
+}

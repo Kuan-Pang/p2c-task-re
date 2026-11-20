@@ -137,6 +137,27 @@ The abstract's mechanism sentence — "Mechanistically, PRMT7 associated with Re
 nuclear translocation" — is revealed in the premises and, naming a methyltransferase, points the
 unprepared reader towards a catalytic mechanism rather than away from one.
 
+**Question wording (changed after M0).** The Question now has the fixed F5 shape that every generated F5
+task uses (`build.FIXED_REQUEST`):
+> State the primary mechanism by which PRMT7 restrains NF-kB-driven CD8+ T-cell expansion, in one
+> sentence. Then list 3 to 6 key entities the mechanism requires. Give the reasoning that supports each
+> link of the mechanism.
+
+Before the change it read:
+> State the primary mechanism by which PRMT7 restrains NF-kB-driven CD8+ T-cell expansion — one sentence
+> that accounts for the split between the three arms above — and list the key entities or features that
+> mechanism requires (3 to 6 short strings: molecules, activities, localisations or modalities).
+
+The earlier wording said what the mechanism sentence must cover and which kinds of entity to list, and
+did not ask for the reasoning. **Every M0 solve or live judging of this task recorded before the change
+answered that earlier Question** — the M0 live run that the note in `expected.json` refers to, and the
+prompts and responses under `outputs/probes/m0_refusals/` — so do not compare those records with solves
+of the current wording. The M1 pilot runs (`pilot_m1b`, `pilot_m1c`) also predate it: their architects
+were shown this task with the earlier wording as the F5/F7 exemplar (`architect.render_exemplar` reads
+`tests/question.md`). The rubric, the gold, the points and the ablation fixtures are unchanged: no
+stored answer shares a run of 10 or more tokens with either wording (`grade.masked_spans` is empty for
+all of them, before and after), so `expected.json` holds as it stands.
+
 ---
 
 ## Point arithmetic

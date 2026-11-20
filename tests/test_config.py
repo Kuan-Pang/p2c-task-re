@@ -61,6 +61,40 @@ def test_the_pilot_pins_five_papers_and_a_reduced_difficulty_panel() -> None:
     assert compose_config().stages.gates.difficulty.k == 6
 
 
+def test_the_pilot_runs_s1_before_s0_with_the_m1_yield_settings() -> None:
+    cfg = compose_config("+experiment=pilot")
+    assert cfg.run_stages == ["facts", "select", "candidates", "package", "review"]
+    assert compose_config("+experiment=full").run_stages[:2] == ["facts", "select"]
+    assert cfg.pilot is not None and cfg.pilot.candidates_per_paper == 6
+    assert cfg.stages.candidate.max_revisions == 3
+    v2 = cfg.stages.gates.v2
+    assert (v2.samples_per_model, v2.min_valid_per_model) == (5, 4)  # one invalid trial does not hold V2
+
+
+def test_the_rationale_request_is_off_unless_the_config_turns_it_on() -> None:
+    """stages.build.rationale_ask adds build.RATIONALE_ASK to every Answer format: benchmark-facing wording,
+    so no experiment sets it and the run snapshot records it when one does."""
+    for experiment in EXPERIMENTS:
+        assert compose_config(f"+experiment={experiment}").stages.build.rationale_ask is False
+    assert compose_config().stages.build.rationale_ask is False
+    assert compose_config("stages.build.rationale_ask=true").stages.build.rationale_ask is True
+    assert "stages.build.rationale_ask: Input should be a valid boolean" in problems(
+        "stages.build.rationale_ask=sometimes"
+    )
+
+
+def test_the_stem_check_only_records_unless_the_config_lets_it_block() -> None:
+    """stages.critic.stem_blocking lets S5's stem check fail a review (F5 and F7, once per candidate); off,
+    its entries are written to the S5 details and change no verdict."""
+    for experiment in EXPERIMENTS:
+        assert compose_config(f"+experiment={experiment}").stages.critic.stem_blocking is False
+    assert compose_config().stages.critic.stem_blocking is False
+    assert compose_config("stages.critic.stem_blocking=true").stages.critic.stem_blocking is True
+    assert "stages.critic.stem_blocking: Input should be a valid boolean" in problems(
+        "stages.critic.stem_blocking=sometimes"
+    )
+
+
 # ----------------------------------------------------------------------------- typos inside YAML
 
 
@@ -68,6 +102,8 @@ def test_the_pilot_pins_five_papers_and_a_reduced_difficulty_panel() -> None:
     ("file", "old", "new", "expected"),
     [
         ("stages/default.yaml", "judge_samples: 3", "judge_sampels: 3", "stages.grading.judge_sampels"),
+        ("stages/default.yaml", "rationale_ask: false", "rationale_aks: false", "stages.build.rationale_aks"),
+        ("stages/default.yaml", "stem_blocking: false", "stem_bloking: false", "stages.critic.stem_bloking"),
         ("data/post_jan.yaml", "meca_root:", "meca_rot:", "data.meca_rot"),
         ("models/default.yaml", "  model: claude-sonnet", "  modle: claude-sonnet", "models.sonnet.modle"),
         ("families/v1.yaml", "f3: {enabled: true,", "f3: {enabeld: true,", "families.f3.enabeld"),

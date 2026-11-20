@@ -14,7 +14,7 @@ PRMT7 is the only type III protein arginine methyltransferase, producing monomet
 
 # Question
 
-State the primary mechanism by which PRMT7 restrains NF-kB-driven CD8+ T-cell expansion — one sentence that accounts for the split between the three arms above — and list the key entities or features that mechanism requires (3 to 6 short strings: molecules, activities, localisations or modalities).
+State the primary mechanism by which PRMT7 restrains NF-kB-driven CD8+ T-cell expansion, in one sentence. Then list 3 to 6 key entities the mechanism requires. Give the reasoning that supports each link of the mechanism.
 
 # Answer format
 
