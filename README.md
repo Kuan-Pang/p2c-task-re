@@ -140,6 +140,41 @@ uv run harbor job regrade outputs/jobs/<job> -p examples/tasks -e p2c_task_re.ha
   `outputs/jobs`). The `singularity` and `cloud` profiles (PLAN §9, docs/task_format.md §8) are packager
   options (`--environment`, `--image`), kept for later.
 
+**Harbor-native runs: `harbor run`, rewardkit grading, `harbor view jobs`.** A dataset can be repackaged so
+that Harbor's rewardkit grades it, run for a whole model roster as one Harbor job, and browsed in Harbor's
+viewer. docs/harbor_native.md has what to check before a full run, the task layout, the reward keys and how
+this grader differs from `grade.py`. The commands above (`-o outputs/jobs`, the `JUDGE_*` variables) belong
+to the `grade.py` path only: rewardkit tasks read `REWARDKIT_*` variables, and their jobs go to `jobs/`.
+
+```bash
+uv tool install harbor-rewardkit
+set -a; source ~/.api_keys; set +a
+export HARBOR_TELEMETRY=0
+# a new dataset only (it refuses an existing folder); m1_bench_defs_rewardkit and m1_bench35_rewardkit exist
+uv run python -m p2c_task_re.stages.rewardkit outputs/datasets/<source> outputs/datasets/<source>_rewardkit
+uv run python -m p2c_task_re.harbor_job configs/harbor/two_models.yaml \
+    --dataset outputs/datasets/m1_bench_defs_rewardkit --roster configs/models/bench.yaml \
+    --models claude-haiku-5-5,gpt-6-luna --also oracle --job-name two-models -n 6
+uv run harbor run -c configs/harbor/two_models.yaml -y
+uv run harbor view jobs
+uv run python scripts/harbor_job_report.py jobs/two-models
+```
+
+**The results page.** `scripts/results_page/` builds one self-contained HTML page from finished runs: the
+first benchmark (premises shown, graded in process), the definitions-only benchmark (the Harbor job
+`jobs/bench-m1-defs`, graded by rewardkit) and the reasoning-effort sweep. Each `build_*_data.py` reads run
+outputs under `outputs/` and `jobs/` and writes one JSON file; `build_page.py` fills `template.html` from
+them and asserts every number its prose quotes, so a stale figure stops the build.
+
+```bash
+P=scripts/results_page; OUT=outputs/review/results_page; mkdir -p $OUT
+uv run python $P/build_data.py $OUT/data.json                               # first benchmark, 15 models
+uv run python $P/build_examples.py $OUT/examples.json                       # four example questions
+uv run python $P/build_harbor_data.py $OUT/data.json $OUT/examples.json $OUT/harbor.json
+uv run python $P/build_effort_data.py $OUT/data.json $OUT/effort.json
+uv run python $P/build_page.py $OUT                                         # writes $OUT/m1-benchmark-results.html
+```
+
 ## Layout
 
 ```
@@ -148,16 +183,24 @@ src/p2c_task_re/      cli.py → config.py (schema) → run.py (stage order, can
                       calls by role), records.py (run-folder records); llm.py, ledger.py; evaluate.py (runner)
   grading/            grade.py + judge_prompt.md, standalone, copied into every task's tests/
   stages/             select (S0), facts (S1), architect (S2), build (S3 + leak), critic (S5), adversary (S6),
-                      package (S10), review; prompts/*.md and templates/
+                      package (S10), rewardkit (a dataset regraded by Harbor's rewardkit), review;
+                      prompts/*.md and templates/
   gates/              provenance (V1), derivability (V3), uniqueness (V4), separation (V5), wellposed (V2),
                       difficulty (D); prompts/*.md
   data/               extraction-JSON, .meca and JATS readers
-  harbor_env.py       LocalEnvironment;  harbor_agent.py  SingleShotAgent
+  harbor_env.py       LocalEnvironment;  harbor_agent.py  SingleShotAgent;  harbor_job.py  job configs
 examples/tasks/       three hand-built tasks (F2 forward, F4 backward, F5); see its README
 tests/                offline tests and fixtures; tests/live/ calls real APIs or reads /lfs
-docs/                 task_format.md (task + grading contract), pipeline.md (M1 stage contract), M0 notes
+docs/                 task_format.md (task + grading contract), pipeline.md (M1 stage contract),
+                      harbor_native.md (harbor run, rewardkit, harbor view), M0 notes
 containers/           p2c-base.def, the Apptainer recipe for the singularity profile
-scripts/              harbor.sbatch (one Harbor shard), probe_refusals.py (the M0 refusal probe)
+scripts/              harbor.sbatch (one Harbor shard), probe_refusals.py (the M0 refusal probe),
+                      harbor_job_report.py (a Harbor job's means and judge spend), rewardkit_calibrate.py
+                      (stored answers graded again by a rewardkit dataset), bench_report.py (per-trial
+                      tables of an in-process benchmark run), keep_definitions.py and hide_premises.py
+                      (variants of a dataset with a cut-down Background), premise_ablation.py and
+                      variant_summary.py (runs of such variants side by side)
+  results_page/       the benchmark results page: build_*.py and template.html (see below)
 outputs/              run folders (gitignored)
 ```
 

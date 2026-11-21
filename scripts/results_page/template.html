@@ -1,0 +1,1127 @@
+<title>M1 Benchmark Results</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one reading column of findings; the trial grid and tables break out to the full measure. */
+:root {
+  --bg: #fcfcfb; --panel: #f3f3f0; --ink: #0b0b0b; --ink2: #52514e; --ink3: #7a7974; --line: #e2e1dc;
+  --pass: #256abf; --part: #86b6ef; --refused: #eb6834; --unread: #1baf7a; --wrong: #8d8c86; --s1: #6250d6; --s2: #bf7f00; --s3: #d55181; --s4: var(--ink2);
+  --sans: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1a1a19; --panel: #242423; --ink: #f0efec; --ink2: #c3c2b7; --ink3: #8f8e86; --line: #363632;
+    --pass: #3987e5; --part: #184f95; --refused: #d95926; --unread: #199e70; --wrong: #7b7a73; --s1: #9085e9; --s2: #c98500; --s3: #d55181; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #1a1a19; --panel: #242423; --ink: #f0efec; --ink2: #c3c2b7; --ink3: #8f8e86; --line: #363632;
+  --pass: #3987e5; --part: #184f95; --refused: #d95926; --unread: #199e70; --wrong: #7b7a73; --s1: #9085e9; --s2: #c98500; --s3: #d55181; color-scheme: dark;
+}
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 64px;
+}
+.page { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 56px; }
+.prose { max-width: 68ch; }
+h1 { font-size: 30px; line-height: 1.15; font-weight: 600; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+h2 { font-size: 20px; line-height: 1.25; font-weight: 600; margin: 0 0 6px; text-wrap: balance; }
+h3 { font-size: 15px; font-weight: 600; margin: 0; }
+p { margin: 0; }
+.eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink3); margin-bottom: 10px; }
+.lede { font-size: 17px; color: var(--ink2); margin-top: 14px; }
+.sub { color: var(--ink2); }
+.note { font-size: 13px; color: var(--ink3); }
+section { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.num, td.n, .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+/* whole-run bar */
+.whole { display: flex; height: 28px; gap: 2px; border-radius: 4px; overflow: hidden; }
+.whole div { min-width: 3px; }
+.keyrow { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 13px; color: var(--ink2); }
+.key { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+.sw { width: 13px; height: 13px; border-radius: 2px; flex: none; display: inline-flex; align-items: center; justify-content: center;
+  font: 600 9px/1 var(--mono); color: var(--bg); }
+.sw.P { background: var(--pass); } .sw.J { background: var(--part); }
+.sw.R { background: var(--refused); } .sw.C, .sw.M, .sw.U { background: var(--unread); }
+.sw.W { background: transparent; box-shadow: inset 0 0 0 1.5px var(--wrong); color: var(--ink2); }
+.key b { font-weight: 600; color: var(--ink); font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+/* trial grid */
+.scroll { overflow-x: auto; min-width: 0; }
+.tgrid { display: block; min-width: 860px; width: 100%; height: auto; }
+.tgrid text { font-family: var(--sans); fill: var(--ink2); font-size: 12px; }
+.tgrid .mname { fill: var(--ink); font-size: 12.5px; }
+.tgrid .fam { font-family: var(--mono); font-size: 11px; fill: var(--ink2); }
+.tgrid .val { font-family: var(--mono); font-size: 12px; fill: var(--ink); }
+.tgrid .hdr { font-size: 11px; fill: var(--ink3); }
+.tgrid .glyph { font: 600 10px var(--mono); fill: var(--bg); pointer-events: none; }
+.tgrid .glyphW { font: 500 12px var(--mono); fill: var(--ink3); pointer-events: none; }
+.tgrid .cell { cursor: default; }
+.tgrid .cell:hover, .tgrid .cell.on { stroke: var(--ink); stroke-width: 1.5; }
+.tgrid .fambar { fill: var(--ink3); }
+.famkey { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: 13px; color: var(--ink2); }
+.famkey span b { font-family: var(--mono); font-weight: 500; color: var(--ink); }
+#tip { position: fixed; z-index: 20; pointer-events: none; background: var(--ink); color: var(--bg); padding: 8px 10px; border-radius: 4px;
+  font-size: 12.5px; line-height: 1.4; max-width: 280px; }
+#tip .t1 { font-weight: 600; } #tip .t2 { font-family: var(--mono); font-size: 11.5px; opacity: 0.85; }
+
+/* failure modes */
+.modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 0 40px; }
+.mode { padding: 16px 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.mode .head { display: flex; align-items: baseline; gap: 10px; }
+.mode .cnt { font-family: var(--mono); font-size: 22px; font-weight: 500; font-variant-numeric: tabular-nums; min-width: 2.2ch; }
+.mode p { color: var(--ink2); font-size: 14px; }
+
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th { text-align: left; font-weight: 500; color: var(--ink3); font-size: 12px; padding: 6px 12px 6px 0; border-bottom: 1px solid var(--line); vertical-align: bottom; }
+td { padding: 7px 12px 7px 0; border-bottom: 1px solid var(--line); vertical-align: middle; white-space: nowrap; }
+th.n, td.n { text-align: right; }
+td.wrap { white-space: normal; min-width: 180px; }
+.zero { color: var(--ink3); }
+.stack { display: flex; height: 12px; gap: 2px; width: 210px; }
+.stack div { border-radius: 1px; }
+.stack .P { background: var(--pass); } .stack .J { background: var(--part); } .stack .R { background: var(--refused); }
+.stack .C, .stack .M { background: var(--unread); } .stack .W { box-shadow: inset 0 0 0 1.5px var(--wrong); }
+.qid { font-family: var(--mono); font-size: 12.5px; }
+.tag { font-family: var(--mono); font-size: 11.5px; padding: 1px 6px; border-radius: 3px; background: var(--panel); color: var(--ink2); }
+
+/* example questions */
+.ex { border-top: 1px solid var(--line); padding-top: 18px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.ex-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; }
+.ex-head h3 { font-size: 17px; }
+.ex-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-size: 12.5px; color: var(--ink3); }
+.ex-body { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 10px 36px; align-items: start; }
+@media (max-width: 760px) { .ex-body { grid-template-columns: minmax(0, 1fr); } }
+.lab { font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink3); margin-bottom: 6px; }
+.qtext { font-size: 14px; color: var(--ink); }
+.qtext p { margin-bottom: 8px; }
+.qtext code { font-family: var(--mono); font-size: 12.5px; background: var(--panel); padding: 0 3px; border-radius: 2px; overflow-wrap: anywhere; }
+.qtext ul { margin: 6px 0 8px; padding-left: 18px; }
+.qtext li { margin-bottom: 4px; }
+.bg-text { color: var(--ink2); font-size: 13.5px; max-width: 84ch; }
+.sampled p { max-width: 84ch; }
+details.bg { border: 1px solid var(--line); border-radius: 4px; padding: 10px 12px; background: var(--panel); }
+details.bg > summary { cursor: pointer; font-size: 13px; color: var(--ink2); list-style-position: outside; }
+details.bg[open] > summary { margin-bottom: 10px; }
+details.bg > summary::marker { color: var(--ink3); }
+pre.code { font-family: var(--mono); font-size: 12px; line-height: 1.5; background: var(--panel); border-radius: 4px; padding: 10px 12px;
+  margin: 0; overflow-x: auto; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; max-width: 80ch; }
+details.bg pre.code { background: var(--bg); }
+.gold { border-left: 3px solid var(--pass); padding-left: 12px; }
+.ans-strip { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; color: var(--ink2); }
+.sampled { font-size: 13px; color: var(--ink2); border-left: 2px solid var(--line); padding-left: 12px; }
+.sampled em { color: var(--ink); font-style: normal; font-weight: 600; }
+.src { font-size: 12.5px; color: var(--ink3); margin-top: 8px; max-width: 80ch; }
+
+#dumb text, .dot text { font-family: var(--mono); font-size: 11.5px; fill: var(--ink2); }
+#dumb .mname { font-family: var(--sans); font-size: 12.5px; fill: var(--ink); }
+#dumb { display: block; min-width: 620px; width: 100%; max-width: 820px; height: auto; }
+.grid-line { stroke: var(--line); stroke-width: 1; }
+.dline { stroke: var(--ink3); stroke-width: 2; }
+.dpos { fill: var(--pass); stroke: var(--bg); stroke-width: 2; }
+.drej { fill: var(--bg); stroke: var(--pass); stroke-width: 2.5; }
+.dot { display: block; width: 190px; height: 18px; }
+.dot circle { fill: var(--pass); }
+.dot line { stroke: var(--line); }
+.caveats { display: flex; flex-direction: column; gap: 10px; padding: 0; margin: 0; list-style: none; }
+.caveats li { padding-left: 16px; position: relative; color: var(--ink2); max-width: 72ch; }
+.caveats li::before { content: ""; position: absolute; left: 0; top: 0.72em; width: 6px; height: 1px; background: var(--ink3); }
+.caveats b { color: var(--ink); font-weight: 600; }
+.part { border-top: 2px solid var(--ink); padding-top: 28px; }
+.part h2 { font-size: 26px; line-height: 1.18; letter-spacing: -0.01em; }
+.pair { display: grid; grid-template-columns: max-content 1fr max-content; gap: 10px 14px; align-items: center; font-size: 13.5px; }
+.pair .whole { height: 24px; }
+.pair .lab { color: var(--ink2); }
+.pair .val { font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0 36px; }
+.fig { border-top: 1px solid var(--line); padding: 14px 0; display: flex; flex-direction: column; gap: 4px; }
+.fig .big { font-family: var(--mono); font-size: 24px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.fig .big span { color: var(--ink3); }
+.fig p { font-size: 13.5px; color: var(--ink2); }
+.mini { display: block; width: 124px; height: 12px; }
+.mini .bg { fill: var(--panel); }
+.mini .fg { fill: var(--pass); }
+.arrow { color: var(--ink3); padding: 0 3px; }
+.tag.new { background: transparent; box-shadow: inset 0 0 0 1px var(--ink3); margin-left: 6px; }
+.kept-bg { border-left: 3px solid var(--ink3); padding-left: 12px; }
+/* effort sweep */
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+.seg button { font: 13px var(--sans); color: var(--ink2); background: transparent; border: 0; padding: 5px 12px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.seg button:focus-visible { outline: 2px solid var(--pass); outline-offset: -2px; }
+.effbar { display: flex; flex-wrap: wrap; gap: 10px 28px; align-items: center; justify-content: space-between; }
+#effchart { display: block; min-width: 860px; width: 100%; height: auto; }
+#effchart text { font-family: var(--mono); font-size: 11.5px; fill: var(--ink2); }
+#effchart .axt { font-family: var(--sans); font-size: 12.5px; fill: var(--ink2); }
+#effchart .lvl { font-size: 11px; fill: var(--ink2); }
+#effchart .mname { font-family: var(--sans); font-size: 12.5px; fill: var(--ink); font-weight: 500; }
+#effchart .axis { stroke: var(--ink3); stroke-width: 1; }
+#effchart .ser { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+#effchart .mk { stroke: var(--bg); stroke-width: 2; }
+#effchart .hit { fill: transparent; pointer-events: none; outline: none; }
+#effchart .mk, #effchart text, #effchart .ser { pointer-events: none; }
+#effchart .mk.on, #effchart .hit:focus-visible + .mk { stroke: var(--ink); }
+#effchart .sebar { stroke: var(--ink3); stroke-width: 1.5; }
+#effchart .leader { fill: none; stroke: var(--ink3); stroke-width: 1; }
+.scrollcue { font-size: 12.5px; color: var(--ink2); }
+.mkey { width: 14px; height: 14px; flex: none; }
+#eff td { white-space: nowrap; }
+#eff .stack { width: 140px; }
+#eff tr.first td { border-top: 1px solid var(--ink3); }
+#eff .mcell { display: inline-flex; align-items: center; gap: 7px; }
+/* harbor run */
+.jump { font-size: 14px; color: var(--ink2); margin-top: 14px; max-width: 68ch; }
+.jump a, .prose a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--ink3); text-underline-offset: 3px; }
+.jump a:hover, .prose a:hover { text-decoration-color: var(--ink); }
+.jump a:focus-visible { outline: 2px solid var(--pass); outline-offset: 2px; }
+.prose code, #hbkeys code { font-family: var(--mono); font-size: 0.92em; overflow-wrap: anywhere; }
+#hbfigs { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+#hbkeys td.wrap { min-width: 150px; max-width: 62ch; color: var(--ink2); }
+#hbkeys td:first-child { color: var(--ink); }
+#hbfacts { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+#hbfacts .big { font-size: 21px; white-space: nowrap; }
+footer { font-size: 12.5px; color: var(--ink3); border-top: 1px solid var(--line); padding-top: 16px; }
+footer code { font-family: var(--mono); font-size: 12px; }
+</style>
+
+<div class="page">
+  <header>
+    <div class="eyebrow">Papers-to-cells benchmark · M1 question set · first benchmark, premises shown · 19 Nov 2026</div>
+    <h1>How 15 models did on 35 perturbation-biology questions</h1>
+    <p class="lede prose">Each model answered each question once. Four in five trials passed. When a trial failed, the model nearly always had the right answer: it lost on reasoning the rubric did not credit, or the answer never arrived in a readable form.</p>
+    <p class="jump">__HB_JUMP__</p>
+  </header>
+
+  <section aria-labelledby="h-whole">
+    <h2 id="h-whole">Where the 525 trials ended up</h2>
+    <div class="whole" id="whole" role="img" aria-label="Share of trials by outcome"></div>
+    <div class="keyrow" id="wholekey"></div>
+  </section>
+
+  <section aria-labelledby="h-grid">
+    <div>
+      <h2 id="h-grid">Every trial</h2>
+      <p class="sub prose">One square per model and question. Models are ranked by mean score; within each question family, questions run from most-passed to least-passed. Kimi K3 and Kimi K3.1 Pro, marked *, were run a day later. The text and the other tables of this part count the original 15 models; the per-model table lists all 17. Hover a square for its scores.</p>
+    </div>
+    <div class="keyrow" id="gridkey"></div>
+    <div class="scroll"><svg id="grid" class="tgrid" role="img" aria-label="Outcome of each of the 595 trials, by model and question"></svg></div>
+    <div class="famkey" id="famkey"></div>
+    <p class="note prose">The counts above the grid include the two added models. The table under "How each model failed" lists all 17, the two added ones last.</p>
+  </section>
+
+  <section aria-labelledby="h-ex">
+    <div>
+      <h2 id="h-ex">What a question looks like</h2>
+      <p class="sub prose">Each question is built from one paper the model never sees. A Background states the results the paper reports around the withheld one; the Question asks the model to derive what was withheld, in a fixed JSON shape, with its reasoning. Each example carries the answers of two models, Qwen 3.8 27B and Claude Opus 5, as they wrote them. Scoring is the core answer plus rubric criteria on the reasoning, graded by a judge model against quotes from the answer.</p>
+    </div>
+    <div id="examples" style="display:flex;flex-direction:column;gap:32px"></div>
+    <p class="note prose">Four of the 35 questions, from four of the six families. Each is reproduced as the model received it, minus a canary comment line. The expected answers are the benchmark's own, so sharing this page gives these four away.</p>
+  </section>
+
+  <section aria-labelledby="h-modes">
+    <div>
+      <h2 id="h-modes">Failure modes</h2>
+      <p class="sub prose">106 trials did not pass. A pass needs the core answer right and at least half of the rationale points, so a correct answer can still fail.</p>
+    </div>
+    <div class="modes">
+      <div class="mode">
+        <div class="head"><span class="cnt">72</span><h3>Right answer, reasoning under the bar</h3></div>
+        <p>The core answer was correct but fewer than half the rationale points were credited. 45 of the 72 belong to the four GPT models, which write the shortest rationales: a median of 58 to 108 words, where the other families write 117 to 213. The tasks allow 250 or 400.</p>
+      </div>
+      <div class="mode">
+        <div class="head"><span class="cnt">12</span><h3>Refused by the provider</h3></div>
+        <p>All twelve are Claude Opus 5.5. Anthropic's safety classifier stopped the answer (category <span class="mono">bio</span>), usually partway through. Six of the twelve are on the ten backward paired-control questions. It passed all 23 questions it was allowed to answer.</p>
+      </div>
+      <div class="mode">
+        <div class="head"><span class="cnt">9</span><h3>Wrong answer</h3></div>
+        <p>Nine different models got one question wrong each; no model got two wrong. The misses sit on five questions, three of them on a single mechanism question. The core answers barely separate the models.</p>
+      </div>
+      <div class="mode">
+        <div class="head"><span class="cnt">9</span><h3>Malformed JSON</h3></div>
+        <p>The content was there but the grader reads strict JSON and gave zero. Claude Haiku 5.5 (4) and Qwen 3.8 27B (2) put a raw line break inside the rationale string, GPT-6 Luna (2) added a stray closing brace, and Claude Sonnet 5.5 (1) wrote prose before the JSON.</p>
+      </div>
+      <div class="mode">
+        <div class="head"><span class="cnt">4</span><h3>Cut off at the output cap</h3></div>
+        <p>Gemini 4 Carbon (3) and Gemini 4 Neon (1) spent the whole 32,000-token allowance thinking and returned nothing. Carbon's own limit is 32,768 tokens, so a higher cap would not help it.</p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-permodel">
+    <h2 id="h-permodel">How each model failed</h2>
+    <div class="scroll"><table id="permodel"></table></div>
+    <p class="note prose">__PERMODEL_NOTE__</p>
+  </section>
+
+  <section aria-labelledby="h-crit">
+    <div>
+      <h2 id="h-crit">The reasoning points models miss are the "reject the alternative" ones</h2>
+      <p class="sub prose">Among answers with the core right, rubric criteria that ask the solver to rule out a competing reading were credited 60% of the time; criteria that ask for a positive inference, 79%. The gap is there for every model and widest for GPT-6.2 Astra, GPT-6.1 Terra and GPT-6 Luna. An independent review found, on two questions so far, that such criteria ask for something the question itself never requests, so part of this gap belongs to the rubrics.</p>
+    </div>
+    <div class="keyrow">
+      <span class="key"><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5" class="dpos"/></svg>Positive-inference criteria credited</span>
+      <span class="key"><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="4.5" class="drej"/></svg>Reject-an-alternative criteria credited</span>
+    </div>
+    <div class="scroll"><svg id="dumb" role="img" aria-label="Share of rationale criteria credited, by criterion type and model"></svg></div>
+  </section>
+
+  <section aria-labelledby="h-hard">
+    <div>
+      <h2 id="h-hard">Nine questions do most of the separating</h2>
+      <p class="sub prose">The median question was passed by 13 of 15 models and five were passed by all 15. These are the nine passed by ten or fewer. The single discriminating-experiment question was passed by one model, with ten more giving the right answer and too little credited reasoning.</p>
+    </div>
+    <div class="scroll"><table id="hard"></table></div>
+  </section>
+
+  <section aria-labelledby="h-reason">
+    <div>
+      <h2 id="h-reason">Reasoning level</h2>
+      <p class="sub prose">Every model was asked for the same level, high, through whatever setting its API offers. What each did with it differs by a factor of 44: the median answer cost 340 output tokens on GPT-6.2 Astra and 14,835 on Gemini 4 Carbon. More thinking did not track score; the top model used about 830.</p>
+    </div>
+    <div class="scroll"><table id="reason"></table></div>
+    <p class="note prose">Output tokens include thinking. The thinking share is an estimate: output tokens minus the visible answer's length at four characters per token. Claude Opus 5.5 and Claude Haiku 5.5 default to medium, so high was sent explicitly. Gemini's API accepts nothing above high. All models had the same 32,000-token output allowance and no sampling settings.</p>
+  </section>
+
+  <section class="part" id="hb" aria-labelledby="h-hb">
+    <div>
+      <div class="eyebrow">Definitions-only benchmark · Harbor run · rewardkit grading · 17 models · 21 Nov 2026</div>
+      <h2 id="h-hb">__HB_TITLE__</h2>
+      <p class="lede prose">__HB_LEDE__</p>
+    </div>
+    <div class="pair" id="hbpair" role="img" aria-label="Share of the 595 trials by outcome with premises shown and with definitions only"></div>
+    <div class="figs" id="hbfigs"></div>
+    <p class="note prose">__HB_PAIR_NOTE__</p>
+  </section>
+
+  <section aria-labelledby="h-dex">
+    <div>
+      <h2 id="h-dex">What a question looks like with only its definitions</h2>
+      <p class="sub prose">__HB_EX__</p>
+    </div>
+    <div id="dexamples" style="display:flex;flex-direction:column;gap:32px"></div>
+    <p class="note prose">The same four questions as in the first benchmark's examples, where their expected answers are shown. Outcome counts are over the 17 models of the Harbor run; premises-shown counts are from the first benchmark, graded in process.</p>
+  </section>
+
+  <section aria-labelledby="h-grid4">
+    <div>
+      <h2 id="h-grid4">Every trial, definitions only</h2>
+      <p class="sub prose">Models are ranked by mean reward in this run; the two models added after the first benchmark are marked *. Columns are in the same order as the first grid. Hover a square for its reward, core and rationale scores.</p>
+    </div>
+    <div class="keyrow" id="gridkey4"></div>
+    <div class="scroll"><svg id="grid4" class="tgrid" role="img" aria-label="Outcome of each of the 595 definitions-only trials, by model and question"></svg></div>
+    <div class="famkey" id="famkey4"></div>
+  </section>
+
+  <section aria-labelledby="h-hbmodel">
+    <div>
+      <h2 id="h-hbmodel">__HB_MODEL_TITLE__</h2>
+      <p class="sub prose">__HB_MODEL__</p>
+    </div>
+    <div class="scroll"><table id="hbmodel"></table></div>
+    <p class="note prose">__HB_MODEL_NOTE__</p>
+  </section>
+
+  <section aria-labelledby="h-hbq">
+    <div>
+      <h2 id="h-hbq">__HB_Q_TITLE__</h2>
+      <p class="sub prose">__HB_Q__</p>
+    </div>
+    <div class="scroll"><table id="hbq"></table></div>
+    <p class="note prose">__HB_Q_NOTE__</p>
+  </section>
+
+  <section aria-labelledby="h-hbkeys">
+    <div>
+      <h2 id="h-hbkeys">What Harbor holds for each trial</h2>
+      <p class="sub prose">__HB_KEYS__</p>
+    </div>
+    <div class="figs" id="hbfacts"></div>
+    <div class="scroll"><table id="hbkeys"></table></div>
+    <pre class="code">HARBOR_TELEMETRY=0 uv run harbor view jobs</pre>
+    <p class="note prose">__HB_KEYS_NOTE__</p>
+  </section>
+
+  <section aria-labelledby="h-hbcav">
+    <h2 id="h-hbcav">Reading the definitions-only benchmark</h2>
+    <ul class="caveats">
+__HB_CAVEATS__
+    </ul>
+  </section>
+
+  <section class="part" id="effort" aria-labelledby="h-eff">
+    <div>
+      <div class="eyebrow">Effort sweep · four OpenAI models · five reasoning levels · definitions-only questions · in-process grader · 20 Nov 2026</div>
+      <h2 id="h-eff">__EFF_TITLE__</h2>
+      <p class="lede prose">__EFF_LEDE__</p>
+    </div>
+    <div class="effbar">
+      <div class="keyrow" id="effkey"></div>
+      <div class="seg" id="effseg" role="group" aria-label="Score shown on the vertical axis"></div>
+    </div>
+    <p class="scrollcue" id="effcue" hidden>Scroll the chart sideways to see the dearer models.</p>
+    <div class="scroll"><svg id="effchart" role="group" aria-label="Score against solver cost for four OpenAI models at five reasoning-effort levels; each point can be focused for its figures"></svg></div>
+    <p class="note prose">__EFF_CHART_NOTE__</p>
+  </section>
+
+  <section aria-labelledby="h-efft">
+    <div>
+      <h2 id="h-efft">__EFF_TABLE_TITLE__</h2>
+      <p class="sub prose">__EFF_TABLE__</p>
+    </div>
+    <div class="keyrow" id="effoutkey"></div>
+    <div class="scroll"><table id="eff"></table></div>
+    <p class="note prose">__EFF_TABLE_NOTE__</p>
+  </section>
+
+  <section aria-labelledby="h-effcav">
+    <h2 id="h-effcav">Reading the effort sweep</h2>
+    <ul class="caveats">
+__EFF_CAVEATS__
+    </ul>
+  </section>
+
+  <section aria-labelledby="h-cav">
+    <h2 id="h-cav">Before drawing conclusions</h2>
+    <ul class="caveats">
+      <li><b>One trial per square.</b> __SE_CAVEAT__</li>
+      <li><b>Claude Sonnet 5.5 is not a neutral participant.</b> It wrote the questions, it is the grading judge, and it was one of two models used to screen them.</li>
+      <li><b>Two models stand in for ones that do not exist.</b> The account has no GPT-6.1 Astra or GPT-6.1 Luna; GPT-6.2 Astra and GPT-6 Luna were run instead.</li>
+      <li><b>The question set is not final.</b> __SET_CAVEAT__</li>
+      <li><b>Qwen and Kimi ran on their makers' own hosts.</b> In both benchmarks all 105 Qwen trials were pinned to Alibaba and all 70 Kimi trials to Moonshot AI through OpenRouter, so no third-party quantised copies are in the mix.</li>
+    </ul>
+  </section>
+
+  <footer>__FOOTER__</footer>
+</div>
+<div id="tip" hidden></div>
+
+<script>
+const D = /*DATA*/;
+const EX = /*EXAMPLES*/;
+const EF = /*EFFORT*/;
+const HB = /*HARBOR*/;
+const NS = "http://www.w3.org/2000/svg";
+const OUT = {
+  P: "Passed", J: "Right answer, reasoning under the bar", W: "Wrong answer",
+  R: "Refused by the provider", C: "Cut off at the output cap", M: "Malformed JSON",
+};
+function el(tag, attrs, text) {
+  const n = document.createElementNS(NS, tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+function h(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+const cssVar = { P: "var(--pass)", J: "var(--part)", R: "var(--refused)", C: "var(--unread)", M: "var(--unread)" };
+const pct = (a, b) => Math.round((100 * a) / b);
+
+// ---- whole-run bar and keys
+(function () {
+  const order = ["P", "J", "W", "R", "M", "C"];
+  const bar = document.getElementById("whole"), key = document.getElementById("wholekey"), gkey = document.getElementById("gridkey");
+  for (const k of order) {
+    const n = D.totals[k] || 0;
+    const seg = h("div", "sw " + k);
+    seg.style.flex = n + " 0 0";
+    seg.style.borderRadius = "0";
+    seg.title = OUT[k] + ": " + n;
+    bar.appendChild(seg);
+    for (const host of [key, gkey]) {
+      const item = h("span", "key");
+      item.appendChild(h("span", "sw " + k, k === "W" ? "×" : k === "P" || k === "J" ? "" : k));
+      item.appendChild(document.createTextNode(OUT[k] + " "));
+      item.appendChild(h("b", "", host === key ? n + " · " + pct(n, D.n_trials) + "%" : String(HB.shown17.counts[k] || 0)));
+      host.appendChild(item);
+    }
+  }
+})();
+
+// ---- trial grid
+function drawGrid(svgId, cells, stat, famKeyId, roster, label) {
+  const models = roster || D.models;
+  const svg = document.getElementById(svgId), tip = document.getElementById("tip");
+  const LW = 150, CW = 20, CH = 20, RH = 25, GAP = 12, TOP = 44, RW = 110;
+  const q = D.questions, fams = [];
+  let x = LW;
+  const xs = q.map((item, i) => {
+    if (i && q[i - 1].fam !== item.fam) x += GAP;
+    if (!fams.length || fams[fams.length - 1].fam !== item.fam) fams.push({ fam: item.fam, x0: x, n: 0 });
+    fams[fams.length - 1].n++;
+    const here = x;
+    x += CW;
+    return here;
+  });
+  const W = x + RW, H = TOP + models.length * RH + 6;
+  svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+  for (const f of fams) {
+    const w = f.n * CW - 2;
+    svg.appendChild(el("rect", { x: f.x0, y: 30, width: w, height: 3, rx: 1.5, class: "fambar" }));
+    svg.appendChild(el("text", { x: f.x0 + w / 2, y: 22, "text-anchor": "middle", class: "fam" }, f.n > 2 ? f.fam + " · " + f.n : f.fam));
+  }
+  svg.appendChild(el("text", { x: x + 44, y: 22, "text-anchor": "end", class: "hdr" }, "Passed"));
+  svg.appendChild(el("text", { x: x + 100, y: 22, "text-anchor": "end", class: "hdr" }, "Mean"));
+  models.forEach((m, r) => {
+    const y = TOP + r * RH;
+    svg.appendChild(el("text", { x: LW - 12, y: y + 14, "text-anchor": "end", class: "mname" }, m.name + (m.added ? " *" : "")));
+    cells[m.id].forEach((c, i) => {
+      const o = c[0];
+      const attrs = { x: xs[i], y: y, width: CW - 2, height: CH, rx: 2, class: "cell" };
+      if (o === "W") Object.assign(attrs, { fill: "transparent", stroke: "var(--wrong)", "stroke-width": 1.2, x: xs[i] + 0.6, y: y + 0.6, width: CW - 3.2, height: CH - 1.2 });
+      else attrs.fill = cssVar[o];
+      const rect = el("rect", attrs);
+      rect.appendChild(el("title", {}, m.name + " · " + q[i].id + " · " + OUT[o]));
+      rect.addEventListener("pointermove", (e) => show(e, m, q[i], c));
+      rect.addEventListener("pointerleave", () => (tip.hidden = true));
+      svg.appendChild(rect);
+      if (o === "R" || o === "C" || o === "M") svg.appendChild(el("text", { x: xs[i] + 9, y: y + 14, "text-anchor": "middle", class: "glyph" }, o));
+      if (o === "W") svg.appendChild(el("text", { x: xs[i] + 9, y: y + 14.5, "text-anchor": "middle", class: "glyphW" }, "×"));
+    });
+    svg.appendChild(el("text", { x: x + 44, y: y + 14, "text-anchor": "end", class: "val" }, stat(m).passed + "/" + q.length));
+    svg.appendChild(el("text", { x: x + 100, y: y + 14, "text-anchor": "end", class: "val" }, stat(m).mean.toFixed(3)));
+  });
+  function show(e, m, item, c) {
+    tip.textContent = "";
+    tip.appendChild(h("div", "t1", m.name));
+    tip.appendChild(h("div", "t2", item.id));
+    tip.appendChild(h("div", "", D.famname[item.fam] + " · " + OUT[c[0]]));
+    tip.appendChild(h("div", "t2", (label || "score") + " " + c[1].toFixed(2) + " · core " + c[2].toFixed(2) + " · rationale " + c[3].toFixed(2)));
+    tip.hidden = false;
+    const pad = 14, w = tip.offsetWidth, hh = tip.offsetHeight;
+    let left = e.clientX + pad, top = e.clientY + pad;
+    if (left + w > window.innerWidth - 8) left = e.clientX - w - pad;
+    if (top + hh > window.innerHeight - 8) top = e.clientY - hh - pad;
+    tip.style.left = Math.max(8, left) + "px";
+    tip.style.top = Math.max(8, top) + "px";
+  }
+  if (!famKeyId) return;
+  const fk = document.getElementById(famKeyId);
+  for (const f of fams) {
+    const s = h("span");
+    s.appendChild(h("b", "", f.fam));
+    s.appendChild(document.createTextNode(" " + D.famname[f.fam] + " (" + f.n + ")"));
+    fk.appendChild(s);
+  }
+}
+
+// ---- per-model table
+function row(table, cells, tag) {
+  const tr = document.createElement("tr");
+  for (const c of cells) {
+    const td = document.createElement(tag || "td");
+    if (c && c.cls) td.className = c.cls;
+    if (c && c.node) td.appendChild(c.node);
+    else td.textContent = c && c.text !== undefined ? c.text : c;
+    tr.appendChild(td);
+  }
+  table.appendChild(tr);
+}
+(function () {
+  const t = document.getElementById("permodel");
+  row(t, ["Model", "35 trials", { text: "Passed", cls: "n" }, { text: "Reasoning under the bar", cls: "n" }, { text: "Wrong answer", cls: "n" },
+    { text: "Refused", cls: "n" }, { text: "Malformed", cls: "n" }, { text: "Cut off", cls: "n" }, { text: "Mean score", cls: "n" },
+    { text: "Mean, readable answers", cls: "n" }], "th");
+  const added = HB.models.filter((m) => m.added).map((m) => ({ name: m.name, added: true, counts: m.shown.counts, mean: m.shown.mean, readable_mean: m.shown.readable_mean }));
+  for (const m of D.models.concat(added)) {
+    const stack = h("div", "stack");
+    for (const k of ["P", "J", "W", "R", "M", "C"]) {
+      if (!m.counts[k]) continue;
+      const seg = h("div", k);
+      seg.style.flex = m.counts[k] + " 0 0";
+      seg.title = OUT[k] + ": " + m.counts[k];
+      stack.appendChild(seg);
+    }
+    const n = (k) => ({ text: m.counts[k] || "–", cls: "n" + (m.counts[k] ? "" : " zero") });
+    const name = h("span", "", m.name);
+    if (m.added) { name.appendChild(document.createTextNode(" ")); name.appendChild(h("span", "tag new", "added")); }
+    row(t, [{ node: name }, { node: stack }, n("P"), n("J"), n("W"), n("R"), n("M"), n("C"), { text: m.mean.toFixed(3), cls: "n" },
+      { text: m.readable_mean.toFixed(3), cls: "n" }]);
+  }
+})();
+
+// ---- example questions
+(function () {
+  const host = document.getElementById("examples");
+  if (!host || typeof EX === "undefined") return;
+  const inline = (t) => {
+    const frag = document.createDocumentFragment();
+    const re = /\*\*(.+?)\*\*|`(.+?)`/g;
+    let last = 0, m;
+    while ((m = re.exec(t))) {
+      if (m.index > last) frag.appendChild(document.createTextNode(t.slice(last, m.index)));
+      frag.appendChild(h(m[1] ? "strong" : "code", "", m[1] || m[2]));
+      last = re.lastIndex;
+    }
+    if (last < t.length) frag.appendChild(document.createTextNode(t.slice(last)));
+    return frag;
+  };
+  const md = (text) => {
+    const box = h("div", "qtext");
+    let list = null;
+    for (const line of text.split("\n")) {
+      const t = line.trim();
+      if (!t) { list = null; continue; }
+      if (t.startsWith("- ")) {
+        if (!list) { list = h("ul"); box.appendChild(list); }
+        const li = h("li");
+        li.appendChild(inline(t.slice(2)));
+        list.appendChild(li);
+      } else {
+        list = null;
+        const para = h("p");
+        para.appendChild(inline(t));
+        box.appendChild(para);
+      }
+    }
+    return box;
+  };
+  const block = (label, node) => {
+    const wrap = h("div");
+    wrap.appendChild(h("div", "lab", label));
+    wrap.appendChild(node);
+    return wrap;
+  };
+  for (const e of EX) {
+    const card = h("div", "ex");
+    const head = h("div", "ex-head");
+    head.appendChild(h("h3", "", e.blurb));
+    head.appendChild(h("span", "tag", e.fam + " " + D.famname[e.fam]));
+    card.appendChild(head);
+
+    const meta = h("div", "ex-meta");
+    const strip = h("div", "stack");
+    strip.style.width = "150px";
+    for (const k of ["P", "J", "W", "R", "M", "C"]) {
+      if (!e.counts[k]) continue;
+      const seg = h("div", k);
+      seg.style.flex = e.counts[k] + " 0 0";
+      seg.title = OUT[k] + ": " + e.counts[k];
+      strip.appendChild(seg);
+    }
+    meta.appendChild(h("span", "mono", e.id));
+    meta.appendChild(strip);
+    meta.appendChild(h("span", "", "passed by " + e.passed_by + " of 15"));
+    meta.appendChild(h("span", "", e.n_criteria + " rationale criteria · core worth " + Math.round(e.core_share * 100) + "% · pass at " + e.tau.toFixed(2)));
+    card.appendChild(meta);
+
+    const bg = h("details", "bg");
+    const sum = document.createElement("summary");
+    sum.textContent = "Background given to the model (" + e.bg_words + " words)";
+    bg.appendChild(sum);
+    const bgtext = md(e.background);
+    bgtext.className = "qtext bg-text";
+    bg.appendChild(bgtext);
+    card.appendChild(bg);
+
+    const body = h("div", "ex-body");
+    body.appendChild(block("The question", md(e.question)));
+    const right = h("div");
+    right.appendChild(h("div", "lab", "Expected answer"));
+    const pre = h("pre", "code gold", JSON.stringify(e.gold, null, 2));
+    right.appendChild(pre);
+    body.appendChild(right);
+    card.appendChild(body);
+
+    if (e.shown.length) {
+      const det = h("details", "bg");
+      const s2 = document.createElement("summary");
+      s2.textContent = "Two answers as written: " + e.shown.map((x) => x.model).join(" and ");
+      det.appendChild(s2);
+      for (const sh of e.shown) {
+        const one = h("div", "sampled");
+        one.style.marginBottom = "12px";
+        const line = h("div");
+        line.appendChild(h("em", "", sh.model));
+        line.appendChild(document.createTextNode(" — " + OUT[sh.o] + " · score " + sh.s.toFixed(2) + " (core " + sh.core.toFixed(2) + ", rationale " + sh.judge.toFixed(2) + ") · " + sh.words + " words"));
+        one.appendChild(line);
+        one.appendChild(h("pre", "code", JSON.stringify(sh.answer, null, 2)));
+        const rat = h("p", "", sh.rationale);
+        rat.style.marginTop = "8px";
+        one.appendChild(rat);
+        det.appendChild(one);
+      }
+      card.appendChild(det);
+    }
+    host.appendChild(card);
+  }
+
+  // ---- the same questions with definitions only
+  const dhost = document.getElementById("dexamples");
+  if (!dhost) return;
+  for (const e of HB.examples) {
+    const base = EX.find((x) => x.id === e.id);
+    if (!base) continue;
+    const card = h("div", "ex");
+    const head = h("div", "ex-head");
+    head.appendChild(h("h3", "", base.blurb));
+    head.appendChild(h("span", "tag", base.fam + " " + D.famname[base.fam]));
+    head.appendChild(h("span", "tag", e.status === "clean" ? "build checks: clean" : "build checks: " + e.n_open + " open"));
+    card.appendChild(head);
+
+    const meta = h("div", "ex-meta");
+    const strip = h("div", "stack");
+    strip.style.width = "150px";
+    for (const k of ["P", "J", "W", "R", "M", "C"]) {
+      if (!e.counts[k]) continue;
+      const seg = h("div", k);
+      seg.style.flex = e.counts[k] + " 0 0";
+      seg.title = OUT[k] + ": " + e.counts[k];
+      strip.appendChild(seg);
+    }
+    meta.appendChild(h("span", "mono", e.id));
+    meta.appendChild(strip);
+    meta.appendChild(h("span", "", "core right in " + e.core_right + " of " + e.judged + " graded answers"));
+    meta.appendChild(h("span", "", "passed by " + e.passed + " of 17, against " + e.passed_shown + " with premises shown"));
+    card.appendChild(meta);
+
+    const body = h("div", "ex-body");
+    const kept = md(e.kept);
+    kept.className = "qtext kept-bg";
+    const left = block("Background as the model saw it · " + e.kept_words + " of " + e.shipped_words + " words", kept);
+    left.appendChild(h("p", "src", "Sentences and list items kept as written: " + e.units.keep + "; cut down: " + e.units.rewrite
+      + "; dropped: " + e.units.drop + "."));
+    body.appendChild(left);
+    body.appendChild(block("The question, unchanged", md(base.question)));
+    card.appendChild(body);
+
+    const bg = h("details", "bg");
+    const sum = document.createElement("summary");
+    sum.textContent = "Background as shipped (" + e.shipped_words + " words)";
+    bg.appendChild(sum);
+    const bgtext = md(base.background);
+    bgtext.className = "qtext bg-text";
+    bg.appendChild(bgtext);
+    card.appendChild(bg);
+    dhost.appendChild(card);
+  }
+})();
+
+// ---- criteria dumbbell
+(function () {
+  const svg = document.getElementById("dumb");
+  const LW = 150, PW = 520, RH = 24, TOP = 26, W = LW + PW + 60, H = TOP + D.models.length * RH + 8;
+  svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+  const X = (v) => LW + (v / 100) * PW;
+  for (const t of [0, 25, 50, 75, 100]) {
+    svg.appendChild(el("line", { x1: X(t), x2: X(t), y1: TOP - 6, y2: H - 6, class: "grid-line" }));
+    svg.appendChild(el("text", { x: X(t), y: 12, "text-anchor": "middle" }, t + "%"));
+  }
+  D.models.forEach((m, r) => {
+    const y = TOP + r * RH + 8;
+    const rej = (100 * m.crit.rej[0]) / m.crit.rej[1], pos = (100 * m.crit.pos[0]) / m.crit.pos[1];
+    svg.appendChild(el("text", { x: LW - 12, y: y + 4, "text-anchor": "end", class: "mname" }, m.name));
+    svg.appendChild(el("line", { x1: X(rej), x2: X(pos), y1: y, y2: y, class: "dline" }));
+    const a = el("circle", { cx: X(rej), cy: y, r: 5, class: "drej" });
+    a.appendChild(el("title", {}, m.name + ": reject-an-alternative criteria " + m.crit.rej[0] + " of " + m.crit.rej[1] + " credited"));
+    const b = el("circle", { cx: X(pos), cy: y, r: 6, class: "dpos" });
+    b.appendChild(el("title", {}, m.name + ": positive-inference criteria " + m.crit.pos[0] + " of " + m.crit.pos[1] + " credited"));
+    svg.appendChild(a);
+    svg.appendChild(b);
+    svg.appendChild(el("text", { x: X(rej) - 10, y: y + 4, "text-anchor": "end" }, Math.round(rej) + "%"));
+    svg.appendChild(el("text", { x: X(pos) + 11, y: y + 4 }, Math.round(pos) + "%"));
+  });
+})();
+
+// ---- hardest questions
+(function () {
+  const t = document.getElementById("hard");
+  row(t, ["Question", "Family", "Review call", { text: "Passed", cls: "n" }, { text: "Reasoning under the bar", cls: "n" },
+    { text: "Wrong answer", cls: "n" }, { text: "No readable answer", cls: "n" }], "th");
+  const hard = D.questions.filter((x) => x.passed_by <= 10).sort((a, b) => a.passed_by - b.passed_by);
+  for (const x of hard) {
+    const c = x.counts, none = c.R + c.C + c.M;
+    const z = (v) => ({ text: v || "–", cls: "n" + (v ? "" : " zero") });
+    row(t, [{ text: x.id, cls: "qid" }, D.famname[x.fam], { node: h("span", "tag", x.call === "pending" ? "not verified" : x.call) },
+      { text: x.passed_by + "/15", cls: "n" }, z(c.J), z(c.W), z(none)]);
+  }
+})();
+
+// ---- reasoning table
+(function () {
+  const t = document.getElementById("reason");
+  row(t, ["Model", "Called through", "Level sent", "Output tokens per answer, median (log scale)", { text: "", cls: "n" },
+    { text: "Spent thinking", cls: "n" }, { text: "Median time", cls: "n" }, { text: "Rationale, words", cls: "n" }, { text: "Mean score", cls: "n" }], "th");
+  const lo = Math.log10(200), hi = Math.log10(20000), X = (v) => 6 + ((Math.log10(v) - lo) / (hi - lo)) * 178;
+  for (const m of D.models) {
+    const s = el("svg", { class: "dot", viewBox: "0 0 190 18", role: "img", "aria-label": m.out_median + " tokens" });
+    s.appendChild(el("line", { x1: 6, x2: 184, y1: 9, y2: 9 }));
+    for (const tick of [300, 1000, 3000, 10000]) s.appendChild(el("line", { x1: X(tick), x2: X(tick), y1: 5, y2: 13 }));
+    s.appendChild(el("circle", { cx: X(m.out_median), cy: 9, r: 5 }));
+    const level = h("span");
+    level.appendChild(h("span", "tag", m.level));
+    level.appendChild(document.createTextNode(" "));
+    level.appendChild(h("span", "note mono", m.param));
+    row(t, [m.name, m.route, { node: level }, { node: s }, { text: m.out_median.toLocaleString("en-US"), cls: "n" },
+      { text: "~" + Math.round(m.think_share * 100) + "%", cls: "n" }, { text: m.latency_median.toFixed(1) + " s", cls: "n" },
+      { text: m.words_median, cls: "n" }, { text: m.mean.toFixed(3), cls: "n" }]);
+  }
+  const tr = document.createElement("tr"), td = document.createElement("td");
+  td.colSpan = 9;
+  td.className = "note";
+  td.style.borderBottom = "0";
+  td.textContent = "Tick marks on the token axis: 300, 1,000, 3,000 and 10,000.";
+  tr.appendChild(td);
+  t.appendChild(tr);
+})();
+
+// ---- shared by the grids and tables below
+const ORDER = ["P", "J", "W", "R", "M", "C"];
+// the first grid ranks the 17 models by mean score with premises shown
+drawGrid("grid", HB.cells_shown, (m) => m.shown, "famkey", HB.models.slice().sort((a, b) => b.shown.mean - a.shown.mean));
+function stackBar(counts, cls) {
+  const bar = h("div", cls);
+  for (const k of ORDER) {
+    if (!counts[k]) continue;
+    const seg = h("div", cls === "whole" ? "sw " + k : k);
+    seg.style.flex = counts[k] + " 0 0";
+    if (cls === "whole") seg.style.borderRadius = "0";
+    seg.title = OUT[k] + ": " + counts[k];
+    bar.appendChild(seg);
+  }
+  return bar;
+}
+const arrow = (a, b) => {
+  const s = h("span");
+  s.appendChild(document.createTextNode(a));
+  s.appendChild(h("span", "arrow", "→"));
+  s.appendChild(document.createTextNode(b));
+  return s;
+};
+
+// ---- definitions-only benchmark: a Harbor job graded by rewardkit, beside the first benchmark's 17 models
+(function () {
+  const ranked = HB.models.slice().sort((a, b) => b.now.mean - a.now.mean);
+  drawGrid("grid4", HB.cells, (m) => m.now, "famkey4", ranked, "reward");
+  const host = document.getElementById("hbpair"), S = HB.shown17, N = HB.total;
+  for (const [label, s] of [["Premises shown", S], ["Definitions only", N]]) {
+    host.appendChild(h("div", "lab", label));
+    host.appendChild(stackBar(s.counts, "whole"));
+    host.appendChild(h("div", "val", s.passed + " passed"));
+  }
+  const key = document.getElementById("gridkey4");
+  for (const k of ORDER) {
+    const item = h("span", "key");
+    item.appendChild(h("span", "sw " + k, k === "W" ? "×" : k === "P" || k === "J" ? "" : k));
+    item.appendChild(document.createTextNode(OUT[k] + " "));
+    item.appendChild(h("b", "", String(N.counts[k] || 0)));
+    key.appendChild(item);
+  }
+  const fig = (host, a, b, text) => {
+    const f = h("div", "fig"), big = h("div", "big");
+    if (b === undefined) big.appendChild(document.createTextNode(a));
+    else {
+      big.appendChild(h("span", "", a + " → "));
+      big.appendChild(document.createTextNode(String(b)));
+    }
+    f.appendChild(big);
+    f.appendChild(h("p", "", text));
+    host.appendChild(f);
+  };
+  const figs = document.getElementById("hbfigs");
+  fig(figs, S.passed, N.passed, "trials passed, of " + N.n);
+  fig(figs, S.core_right, N.core_right, "core answers right, of " + N.n);
+  fig(figs, S.rationale.toFixed(2), N.judged_rationale.toFixed(2), "mean rationale score on graded answers");
+  fig(figs, S.counts.C, N.counts.C, "trials cut off at the 32,000-token cap");
+
+  // per model
+  const t = document.getElementById("hbmodel"), usd = (v) => "$" + v.toFixed(2);
+  row(t, ["Model", "35 trials, definitions only", { text: "Passed, premises shown → definitions only", cls: "n" },
+    { text: "Core right, premises shown → definitions only", cls: "n" }, { text: "Refused", cls: "n" }, { text: "Malformed", cls: "n" },
+    { text: "Cut off", cls: "n" }, { text: "Mean reward", cls: "n" }, { text: "Mean reward, graded answers", cls: "n" },
+    { text: "Solver", cls: "n" }, { text: "Judge", cls: "n" }], "th");
+  for (const m of ranked) {
+    const x = m.now, s = m.shown;
+    const n = (k) => ({ text: x.counts[k] || "–", cls: "n" + (x.counts[k] ? "" : " zero") });
+    const name = h("span", "", m.name);
+    if (m.added) { name.appendChild(document.createTextNode(" ")); name.appendChild(h("span", "tag new", "added")); }
+    row(t, [{ node: name }, { node: stackBar(x.counts, "stack") }, { node: arrow(s.passed, x.passed), cls: "n" },
+      { node: arrow(s.core_right, x.core_right), cls: "n" }, n("R"), n("M"), n("C"),
+      { text: x.mean.toFixed(3), cls: "n" }, { text: x.judged_mean.toFixed(3) + " (" + x.judged + ")", cls: "n" },
+      { text: usd(x.solver_usd), cls: "n" }, { text: usd(x.judge_usd), cls: "n" }]);
+  }
+
+  // per question
+  const tq = document.getElementById("hbq"), NM = HB.models.length;
+  const call = {};
+  for (const q of D.questions) call[q.id] = q.call;
+  row(tq, ["Question", "Family", "Review call", { text: "Background words kept", cls: "n" }, "Build checks", "Blind reading: well-posed",
+    "Core right, definitions only (of " + NM + " models)", { text: "Core right, premises shown → definitions only", cls: "n" },
+    { text: "Passed, premises shown → definitions only", cls: "n" }], "th");
+  const qs = HB.questions.slice().sort((a, b) => b.core[1] - a.core[1] || b.passed[1] - a.passed[1] || (a.id < b.id ? -1 : 1));
+  for (const x of qs) {
+    const s = el("svg", { class: "mini", viewBox: "0 0 124 12", role: "img", "aria-label": x.core[1] + " of " + NM });
+    s.appendChild(el("rect", { x: 0, y: 1, width: 124, height: 10, rx: 2, class: "bg" }));
+    if (x.core[1]) s.appendChild(el("rect", { x: 0, y: 1, width: (124 * x.core[1]) / NM, height: 10, rx: 2, class: "fg" }));
+    row(tq, [{ text: x.id, cls: "qid" }, D.famname[x.fam], { node: h("span", "tag", call[x.id] === "pending" ? "not verified" : call[x.id]) }, { text: x.kept_words + " of " + x.shipped_words, cls: "n" },
+      { node: h("span", "tag", x.status === "clean" ? "clean" : x.n_open + " open") }, x.well_posed, { node: s },
+      { node: arrow(x.core[0], x.core[1]), cls: "n" }, { node: arrow(x.passed[0], x.passed[1]), cls: "n" }]);
+  }
+
+  // what the job holds
+  const facts = document.getElementById("hbfacts");
+  fig(facts, String(N.n), undefined, "trials, " + HB.errors + " ended in an error, " + HB.retries + " model call retried");
+  fig(facts, Math.floor(HB.minutes / 60) + " h " + String(HB.minutes % 60).padStart(2, "0") + " min", undefined,
+    "wall-clock at " + HB.n_concurrent + " trials in flight");
+  fig(facts, usd(HB.spend.solver), undefined, "solver calls, the figure the viewer shows");
+  fig(facts, usd(HB.spend.judge), undefined, "judge calls, recorded in each trial's reward details");
+  const tk = document.getElementById("hbkeys");
+  row(tk, ["Reward key", "What it holds", { text: "Mean", cls: "n" }], "th");
+  for (const [k, what, v] of [
+    ["reward", "The trial's score: core and rationale combined with the question's own weight on the core.", N.mean],
+    ["core", "The core answer score, 1 when it is right. Checked in code for the families with a fixed answer, by the judge for the other two.", N.core],
+    ["rationale", "The share of the rubric's reasoning points the judge credited.", N.rationale],
+    ["passed", "1 when the reward reaches the question's pass mark with the core at 0.9 or more and the rationale at 0.5 or more. Its mean is the pass rate.", N.pass_rate],
+    ["valid_answer", "1 when the answer could be graded and kept to the word cap. In this job it is 0 only on the " + (N.n - N.judged) + " answers that were refused, cut off or not the JSON asked for, and those get 0 on every other key too.", N.valid_answer],
+  ]) {
+    const c = h("code", "", k);
+    row(tk, [{ node: c }, { text: what, cls: "wrap" }, { text: v.toFixed(3), cls: "n" }]);
+  }
+})();
+// ---- effort sweep: score against solver cost, one line per model, one point per effort level
+(function () {
+  const svg = document.getElementById("effchart"), tip = document.getElementById("tip");
+  // colour and marker belong to the model, whatever its place in the list; the neutral one is the model added last
+  const STYLE = {
+    "gpt-6.2-astra": ["var(--s1)", "circle"], "gpt-6.2-sol": ["var(--s4)", "triangle"],
+    "gpt-6.1-terra": ["var(--s2)", "square"], "gpt-6-luna": ["var(--s3)", "diamond"],
+  };
+  const SHORT = { low: "low", medium: "med", high: "high", xhigh: "xhigh", max: "max" };
+  const median = (a) => { const s = a.slice().sort((x, y) => x - y), n = s.length; return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2; };
+  const share = (key) => ({
+    get: (p) => p[key] / p.n,
+    fmt: (v) => Math.round(100 * v) + "%",
+    // binomial standard error of a share at the points' typical value
+    se: (pts) => { const v = median(pts.map((p) => p[key] / p.n)); return Math.sqrt((v * (1 - v)) / pts[0].n); },
+  });
+  const METRICS = [
+    { id: "mean", label: "Mean score", get: (p) => p.mean, fmt: (v) => v.toFixed(2), se: (pts) => median(pts.map((p) => p.se)), axis: "Mean score (0 to 1)" },
+    { id: "core", label: "Core answer right", axis: "Share of the 35 questions with the core answer right", ...share("core_right") },
+    { id: "pass", label: "Passed", axis: "Share of the 35 questions passed", ...share("passed") },
+  ];
+  const usd = (v) => "$" + v.toPrecision(3);
+  function marker(id, x, y, r, cls) {
+    const [fill, shape] = STYLE[id];
+    if (shape === "circle") return el("circle", { cx: x, cy: y, r: r, class: cls, fill: fill });
+    if (shape === "square") return el("rect", { x: x - r * 0.9, y: y - r * 0.9, width: r * 1.8, height: r * 1.8, rx: 1, class: cls, fill: fill });
+    if (shape === "triangle") return el("path", { d: `M${x},${y - r * 1.2}L${x + r * 1.15},${y + r * 0.85}L${x - r * 1.15},${y + r * 0.85}Z`, class: cls, fill: fill });
+    return el("path", { d: `M${x},${y - r * 1.25}L${x + r * 1.25},${y}L${x},${y + r * 1.25}L${x - r * 1.25},${y}Z`, class: cls, fill: fill });
+  }
+  function swatch(id) {
+    const s = el("svg", { class: "mkey", viewBox: "0 0 14 14", "aria-hidden": "true" });
+    s.appendChild(marker(id, 7, 7, 5, ""));
+    return s;
+  }
+  const key = document.getElementById("effkey");
+  for (const m of EF.models) {
+    const item = h("span", "key");
+    item.appendChild(swatch(m.id));
+    item.appendChild(document.createTextNode(m.name));
+    key.appendChild(item);
+  }
+  const seg = document.getElementById("effseg");
+  let current = METRICS[0], drawn = [], focused = null;
+  for (const mt of METRICS) {
+    const b = h("button", "", mt.label);
+    b.type = "button";
+    b.setAttribute("aria-pressed", String(mt === current));
+    b.addEventListener("click", () => {
+      current = mt;
+      for (const o of seg.children) o.setAttribute("aria-pressed", String(o === b));
+      draw();
+    });
+    seg.appendChild(b);
+  }
+  const W = 940, H = 440, L = 62, R = 176, T = 22, B = 56;
+
+  function draw() {
+    svg.replaceChildren();
+    drawn = [];
+    focused = null;
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    const pts = EF.models.flatMap((m) => m.points), costs = pts.map((p) => Math.max(p.cost, 1e-4));
+    let lo = Math.floor(Math.log10(Math.min(...costs)) * 2) / 2, hi = Math.ceil(Math.log10(Math.max(...costs)) * 2) / 2;
+    if (hi <= lo) hi = lo + 0.5;
+    const X = (c) => L + ((Math.log10(Math.max(c, 1e-4)) - lo) / (hi - lo)) * (W - L - R);
+    const vals = pts.map(current.get), step = Math.max(...vals) - Math.min(...vals) > 0.45 ? 0.1 : 0.05;
+    const y0 = Math.max(0, Math.floor((Math.min(...vals) - step * 0.4) / step) * step), y1 = Math.min(1, Math.ceil((Math.max(...vals) + step * 0.4) / step) * step);
+    const Y = (v) => H - B - ((v - y0) / (y1 - y0)) * (H - T - B);
+    for (let v = y0; v <= y1 + 1e-9; v += step) {
+      svg.appendChild(el("line", { x1: L, x2: W - R, y1: Y(v), y2: Y(v), class: "grid-line" }));
+      svg.appendChild(el("text", { x: L - 10, y: Y(v) + 4, "text-anchor": "end" }, current.fmt(v)));
+    }
+    svg.appendChild(el("line", { x1: L, x2: W - R, y1: H - B, y2: H - B, class: "axis" }));
+    for (let e = Math.ceil(lo); e <= hi + 1e-9; e++) {
+      for (const k of [1, 3]) {
+        const c = k * 10 ** e;
+        if (Math.log10(c) > hi + 1e-9) continue;
+        svg.appendChild(el("line", { x1: X(c), x2: X(c), y1: H - B, y2: H - B + 5, class: "axis" }));
+        svg.appendChild(el("text", { x: X(c), y: H - B + 20, "text-anchor": "middle" }, "$" + +c.toPrecision(1)));
+      }
+    }
+    svg.appendChild(el("text", { x: (L + W - R) / 2, y: H - 10, "text-anchor": "middle", class: "axt" }, "Solver cost of the 35 questions, USD (log scale)"));
+    svg.appendChild(el("text", { x: L, y: 12, class: "axt" }, current.axis + (y0 > 0 ? ". The axis starts at " + current.fmt(y0) + "." : "")));
+
+    // everything a label must not sit on: markers, lines, the error bar, labels already placed
+    const boxes = [];
+    const hits = (b) => boxes.filter((o) => !(b.x1 < o.x0 || b.x0 > o.x1 || b.y1 < o.y0 || b.y0 > o.y1)).length;
+    const series = EF.models.map((m) => m.points.map((p) => ({ m: m, p: p, x: X(p.cost), y: Y(current.get(p)) })));
+    for (const s of series) for (const q of s) boxes.push({ x0: q.x - 8, x1: q.x + 8, y0: q.y - 8, y1: q.y + 8 });
+    for (const s of series) {
+      for (let k = 1; k < s.length; k++) {
+        const a = s[k - 1], b = s[k], n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 5));
+        for (let i = 0; i <= n; i++) {
+          const x = a.x + ((b.x - a.x) * i) / n, y = a.y + ((b.y - a.y) * i) / n;
+          boxes.push({ x0: x - 2, x1: x + 2, y0: y - 2, y1: y + 2 });
+        }
+      }
+    }
+    // one standard error of a point, drawn to the scale of the axis, in the right margin
+    const se = current.se(pts), sePx = Math.min(H - T - B, (2 * se / (y1 - y0)) * (H - T - B)), sx = W - 16, sy1 = H - B - 8, sy0 = sy1 - sePx;
+    for (const [xa, ya, xb, yb] of [[sx, sy0, sx, sy1], [sx - 4, sy0, sx + 4, sy0], [sx - 4, sy1, sx + 4, sy1]]) svg.appendChild(el("line", { x1: xa, y1: ya, x2: xb, y2: yb, class: "sebar" }));
+    svg.appendChild(el("text", { x: sx - 8, y: (sy0 + sy1) / 2, "text-anchor": "middle", class: "lvl", transform: `rotate(-90 ${sx - 8} ${(sy0 + sy1) / 2})` }, "±1 standard error of a point"));
+    boxes.push({ x0: sx - 22, x1: sx + 6, y0: Math.min(sy0, (sy0 + sy1) / 2 - 95), y1: sy1 });
+
+    // model names: a column in the right margin, each with its marker, level with its line's last point where it
+    // can be and pushed apart where two would touch. A thin leader joins name and point only where it is short,
+    // passes no other model's point and crosses no other model's line; elsewhere the marker beside the name says
+    // whose it is.
+    const flat = series.flat();
+    const ends = series.map((s) => ({ s: s, q: s[s.length - 1], y: s[s.length - 1].y })).sort((u, v) => u.y - v.y);
+    for (let i = 1; i < ends.length; i++) ends[i].y = Math.max(ends[i].y, ends[i - 1].y + 17);
+    const over = Math.max(0, ends[ends.length - 1].y - (H - B - 8));
+    for (let i = ends.length - 1; i >= 0; i--) ends[i].y = Math.min(ends[i].y - (i === ends.length - 1 ? over : 0), i < ends.length - 1 ? ends[i + 1].y - 17 : Infinity);
+    const nx = W - R + 18;
+    for (const e of ends) {
+      const x0 = e.q.x + 9, x1 = nx - 4, len = x1 - x0;
+      const clear = flat.every((o) => o.m === e.q.m || o.x < x0 - 6 || Math.abs(o.y - (e.q.y + ((e.y - e.q.y) * (o.x - x0)) / len)) > 9);
+      // ... and crosses no other model's line
+      const side = (a, b, c) => Math.sign((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x));
+      const A = { x: x0, y: e.q.y }, Z = { x: x1, y: e.y };
+      const crosses = series.some((s) => s !== e.s && s.some((b, k) => k > 0 && side(A, Z, s[k - 1]) !== side(A, Z, b) && side(s[k - 1], b, A) !== side(s[k - 1], b, Z)));
+      if (len < 240 && clear && !crosses) {
+        svg.appendChild(el("path", { d: `M${x0.toFixed(1)},${e.q.y.toFixed(1)}L${x1},${e.y.toFixed(1)}`, class: "leader" }));
+        for (let i = 0; i <= Math.ceil(len / 5); i++) {
+          const x = x0 + (len * i) / Math.ceil(len / 5), y = e.q.y + ((e.y - e.q.y) * (x - x0)) / len;
+          boxes.push({ x0: x - 2, x1: x + 2, y0: y - 2, y1: y + 2 });
+        }
+      }
+      svg.appendChild(marker(e.s[0].m.id, nx + 5, e.y, 4.5, ""));
+      svg.appendChild(el("text", { x: nx + 15, y: e.y + 4, class: "mname" }, e.s[0].m.name));
+    }
+    for (const s of series) svg.appendChild(el("path", { d: "M" + s.map((q) => q.x.toFixed(1) + "," + q.y.toFixed(1)).join("L"), class: "ser", stroke: STYLE[s[0].m.id][0] }));
+    // markers: one that a later marker would cover is drawn larger, so it shows as a ring behind it
+    flat.forEach((q, i) => {
+      const covered = flat.slice(i + 1).some((o) => Math.hypot(o.x - q.x, o.y - q.y) < 7);
+      const hit = el("circle", { cx: q.x, cy: q.y, r: 14, class: "hit", tabindex: 0, role: "img",
+        "aria-label": `${q.m.name}, ${q.p.effort}: mean score ${q.p.mean.toFixed(3)}, passed ${q.p.passed} of ${q.p.n}, core right ${q.p.core_right} of ${q.p.n}, solver cost ${usd(q.p.cost)}` });
+      q.mk = marker(q.m.id, q.x, q.y, covered ? 9 : 5.5, "mk");
+      hit.addEventListener("focus", () => {
+        focused = { q: q, hit: hit };
+        hit.scrollIntoView({ block: "nearest", inline: "nearest" });
+        show(near(q), hit.getBoundingClientRect());
+      });
+      hit.addEventListener("blur", () => { focused = null; hide(); });
+      svg.appendChild(hit);
+      svg.appendChild(q.mk);
+      drawn.push(q);
+    });
+    // level labels: beside the point where free, else left out (the tooltip and the table carry it)
+    for (const q of flat) {
+      const crowded = flat.some((o) => o.m !== q.m && Math.hypot(o.x - q.x, o.y - q.y) < 12);
+      const label = (crowded ? q.m.name.split(" ").pop() + " " : "") + SHORT[q.p.effort], w = label.length * 6.8 + 4;
+      for (const [dx, dy, anchor] of [[0, -12, "middle"], [0, 21, "middle"], [-11, 4, "end"], [11, 4, "start"], [-9, -10, "end"], [9, -10, "start"], [-9, 18, "end"], [9, 18, "start"]]) {
+        const x0 = anchor === "middle" ? q.x - w / 2 : anchor === "end" ? q.x + dx - w : q.x + dx;
+        const b = { x0: x0, x1: x0 + w, y0: q.y + dy - 10, y1: q.y + dy + 2 };
+        if (b.y0 < T - 4 || b.y1 > H - B - 2 || hits(b)) continue;
+        boxes.push(b);
+        svg.appendChild(el("text", { x: q.x + dx, y: q.y + dy, "text-anchor": anchor, class: "lvl" }, label));
+        break;
+      }
+    }
+  }
+  // the points at (nearly) the same place as q, q first
+  const near = (q) => [q].concat(drawn.filter((o) => o !== q && Math.hypot(o.x - q.x, o.y - q.y) < 7));
+  function show(group, rect) {
+    tip.replaceChildren();
+    group.forEach((q, i) => {
+      const p = q.p, t1 = h("div", "t1", q.m.name + " · " + p.effort);
+      if (i) t1.style.marginTop = "6px";
+      tip.append(t1, h("div", "", `Mean score ${p.mean.toFixed(3)} · passed ${p.passed}/${p.n} · core right ${p.core_right}/${p.n}`),
+        h("div", "t2", `solver ${usd(p.cost)} for 35 · median ${p.out_median.toLocaleString("en-US")} output tokens · median ${p.lat_median}s`));
+    });
+    tip.hidden = false;
+    tip.style.left = Math.min(window.innerWidth - tip.offsetWidth - 8, Math.max(8, rect.left + rect.width / 2 - tip.offsetWidth / 2)) + "px";
+    // above the point, or below it where there is no room above, so the tooltip never covers its point
+    const above = rect.top - tip.offsetHeight - 8;
+    tip.style.top = (above >= 8 ? above : Math.min(window.innerHeight - tip.offsetHeight - 8, rect.top + rect.height + 8)) + "px";
+    for (const q of drawn) q.mk.classList.toggle("on", group.includes(q));
+  }
+  function hide() {
+    tip.hidden = true;
+    for (const q of drawn) q.mk.classList.remove("on");
+  }
+  // hover or tap: the nearest point within reach of the pointer, whatever is drawn over it
+  function point(ev) {
+    const box = svg.getBoundingClientRect(), k = W / box.width, x = (ev.clientX - box.left) * k, y = (ev.clientY - box.top) * k;
+    let best = null, d = ev.pointerType === "mouse" ? 16 : 26;
+    for (const q of drawn) {
+      const dq = Math.hypot(q.x - x, q.y - y);
+      if (dq < d) { d = dq; best = q; }
+    }
+    if (best) show(near(best), { left: box.left + best.x / k - 6, top: box.top + best.y / k - 6, width: 12, height: 12 });
+    else hide();
+  }
+  svg.addEventListener("pointermove", point);
+  svg.addEventListener("pointerdown", point);
+  svg.addEventListener("pointerleave", (ev) => { if (ev.pointerType === "mouse") hide(); });
+  document.addEventListener("pointerdown", (ev) => { if (!svg.contains(ev.target)) hide(); });
+  // a scroll hides a hovered tooltip; a focused point keeps its tooltip, moved to where the point now is
+  addEventListener("scroll", () => {
+    if (focused) show(near(focused.q), focused.hit.getBoundingClientRect());
+    else hide();
+  }, { passive: true, capture: true });
+  // the cue to scroll sideways shows only while the chart is wider than its frame
+  const frame = svg.parentElement, cue = document.getElementById("effcue");
+  const fit = () => { cue.hidden = frame.scrollWidth <= frame.clientWidth + 1; };
+  if (window.ResizeObserver) new ResizeObserver(fit).observe(frame);
+  draw();
+  fit();
+
+  const okey = document.getElementById("effoutkey");
+  for (const k of ["P", "J", "W", "M", "C"]) {
+    const item = h("span", "key");
+    item.appendChild(h("span", "sw " + k, k === "W" ? "×" : k === "P" || k === "J" ? "" : k));
+    item.appendChild(document.createTextNode(OUT[k]));
+    okey.appendChild(item);
+  }
+  const t = document.getElementById("eff");
+  row(t, ["Model", "Effort", "35 trials", { text: "Passed", cls: "n" }, { text: "Core right", cls: "n" }, { text: "Mean score", cls: "n" },
+    { text: "Mean score against low (95% interval)", cls: "n" }, { text: "Malformed", cls: "n" }, { text: "Cut off", cls: "n" },
+    { text: "Median output tokens", cls: "n" }, { text: "Median seconds per answer", cls: "n" }, { text: "Solver cost, 35 questions", cls: "n" }], "th");
+  const sign = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(3);
+  for (const m of EF.models) {
+    m.points.forEach((p, j) => {
+      const name = h("span", "mcell");
+      if (j === 0) {
+        name.appendChild(swatch(m.id));
+        name.appendChild(document.createTextNode(m.name));
+      }
+      const d = m.vs_low[p.effort];
+      row(t, [{ node: name }, p.effort, { node: stackBar(p.counts, "stack") }, { text: p.passed + "/" + p.n, cls: "n" },
+        { text: p.core_right + "/" + p.n, cls: "n" }, { text: p.mean.toFixed(3), cls: "n" },
+        { text: d ? sign(d.mean.delta) + "  (" + sign(d.mean.lo) + " to " + sign(d.mean.hi) + ")" : "–", cls: "n" + (d ? "" : " zero") },
+        { text: p.counts.M || "–", cls: "n" + (p.counts.M ? "" : " zero") }, { text: p.counts.C || "–", cls: "n" + (p.counts.C ? "" : " zero") },
+        { text: p.out_median.toLocaleString("en-US"), cls: "n" }, { text: p.lat_median.toFixed(0), cls: "n" }, { text: usd(p.cost), cls: "n" }]);
+      if (j === 0) t.lastChild.className = "first";
+    });
+  }
+})();
+</script>

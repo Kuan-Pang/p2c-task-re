@@ -45,3 +45,7 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+# The results page's build scripts are mostly prose and one-line data rows.
+"scripts/results_page/*.py" = ["E501"]
