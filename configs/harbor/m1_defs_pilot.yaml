@@ -1,0 +1,33 @@
+# Harbor job config written by `python -m p2c_task_re.harbor_job` (docs/harbor_native.md).
+#   uv run harbor run -c configs/harbor/m1_defs_pilot.yaml -y
+job_name: m1-defs-pilot
+jobs_dir: jobs
+n_attempts: 1
+n_concurrent_trials: 6
+retry:
+  max_retries: 2
+  include_exceptions:
+  - ApiError
+  - RewardFileNotFoundError
+  wait_multiplier: 2.0
+  min_wait_sec: 5.0
+  max_wait_sec: 60.0
+override_error_policy:
+  ApiError:
+    should_grade: false
+  RewardFileNotFoundError:
+    should_retry: true
+environment:
+  import_path: p2c_task_re.harbor_env:LocalEnvironment
+agents:
+- name: p2c_task_re.harbor_agent:SingleShotAgent
+  model_name: anthropic/claude-haiku-5-5
+  kwargs:
+    reasoning_effort: high
+- name: p2c_task_re.harbor_agent:SingleShotAgent
+  model_name: openai/gpt-6-luna
+  kwargs:
+    reasoning_effort: high
+- name: oracle
+datasets:
+- path: outputs/datasets/m1_bench_defs_rk

@@ -1,0 +1,26 @@
+# Written by p2c_task_re.stages.rewardkit (docs/harbor_native.md). Re-run it rather than editing.
+schema_version = "1.4"
+artifacts = ["/app/output"]
+
+[task]
+name = "p2c/$task_id"
+version = "1.0.0"
+
+[metadata]
+$metadata
+
+[environment]
+
+[agent]
+timeout_sec = 1800
+
+[verifier]
+environment_mode = "separate"
+timeout_sec = 1800
+
+[verifier.env]
+ANTHROPIC_API_KEY = "$${ANTHROPIC_API_KEY}"
+OPENAI_API_KEY = "$${OPENAI_API_KEY}"
+REWARDKIT_JUDGE = "$${REWARDKIT_JUDGE:-$judge}"
+REWARDKIT_REASONING_EFFORT = "$${REWARDKIT_REASONING_EFFORT:-$effort}"
+REWARDKIT_MAX_CONCURRENT_LLM = "$${REWARDKIT_MAX_CONCURRENT_LLM:-3}"

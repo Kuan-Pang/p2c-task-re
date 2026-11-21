@@ -8,17 +8,21 @@ so those grade as a valid 0 instead of dropping out (PLAN §3). A call that stil
 retries raises Harbor's `ApiError`, which `harbor run -r N` retries and which otherwise leaves the trial
 without a valid reward.
 
-Model: the provider comes from the name as grade.py reads it (`claude-…` → Anthropic, `gpt-…` / `o<digit>…`
-→ OpenAI); a LiteLLM-style `anthropic/` or `openai/` prefix is dropped. When configs/models/default.yaml
-lists the model (its `panel` entry first), that entry's effort, max_tokens and price are used; otherwise
-the RoleSpec defaults with no price. The roster file must exist (run from the source checkout), so a run
-never silently records no cost.
+Model: `-m` takes Harbor's LiteLLM-style names, `<provider>/<model id>` with the provider one of
+`anthropic`, `openai`, `gemini` (Google) or `openrouter`, e.g. `anthropic/claude-opus-5`,
+`gemini/gemini-4-neon`, `openrouter/qwen/qwen4-max`. A bare model id works too when a roster lists it or
+its name starts `claude-` / `gpt-` / `o<digit>`. The rosters are configs/models/default.yaml (its `panel`
+entry first) and the `roles.bench` list of every configs/models/bench*.yaml: when one lists the model, that
+entry's provider, effort, max_tokens and price are used; otherwise the RoleSpec defaults with no price. The
+roster files must exist (run from the source checkout), so a run never silently records no cost.
 `--effort LEVEL` (the same as `--ak reasoning_effort=LEVEL`) overrides the effort.
 
 The agent context (result.json `agent_result`) records the tokens, the cost, the usage per answering model,
 and as metadata the record the in-process runner writes as solver.json: the model that answered, refusal,
 refusal_category, fallback_used, stop_reason, tokens, cost, latency. The text itself is in the trial's
-agent/answer.json and artifacts/app/output/answer.json.
+agent/answer.json and artifacts/app/output/answer.json. The agent also writes agent/trajectory.json, an ATIF
+trajectory of two steps (the instruction, the reply with its tokens and cost), which is what `harbor view`
+shows on a trial's page.
 
     uv run harbor run -p examples/tasks -e p2c_task_re.harbor_env:LocalEnvironment \\
         -a p2c_task_re.harbor_agent:SingleShotAgent -m claude-sonnet-5-5 -k 1 -y
@@ -27,6 +31,7 @@ agent/answer.json and artifacts/app/output/answer.json.
 from __future__ import annotations
 
 import asyncio
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, cast
 
@@ -36,6 +41,7 @@ from harbor.agents.installed.base import ApiError
 from harbor.agents.options import AgentOptions
 from harbor.environments.base import BaseEnvironment
 from harbor.models.agent.context import AgentContext, ModelUsage
+from harbor.models.trajectories import Agent, FinalMetrics, Metrics, Step, Trajectory
 from omegaconf import OmegaConf
 from pydantic import Field
 
@@ -44,10 +50,26 @@ from p2c_task_re.evaluate import SOLVER_ROLE
 from p2c_task_re.grading.grade import provider_of
 from p2c_task_re.llm import Completion, Effort, Provider, RoleSpec
 
-__all__ = ["SingleShotAgent", "SingleShotOptions", "roster_specs", "solver_spec"]
+__all__ = [
+    "SingleShotAgent",
+    "SingleShotOptions",
+    "harbor_name",
+    "roster_specs",
+    "solver_spec",
+    "trajectory_of",
+]
 
 ANSWER_PATH = "/app/output/answer.json"  # where instruction.md promises the reply is saved
-ROSTER = Path(__file__).resolve().parents[2] / "configs" / "models" / "default.yaml"
+ROSTERS = Path(__file__).resolve().parents[2] / "configs" / "models"
+ROSTER = ROSTERS / "default.yaml"
+# Harbor names a model `<LiteLLM provider>/<model id>`; these are the providers llm.complete can call.
+PROVIDERS: dict[str, Provider] = {
+    "anthropic": "anthropic",
+    "openai": "openai",
+    "gemini": "google",
+    "google": "google",
+    "openrouter": "openrouter",
+}
 
 
 class SingleShotOptions(AgentOptions):
@@ -61,7 +83,7 @@ class SingleShotOptions(AgentOptions):
 class SingleShotAgent(BaseAgent):
     """Send the instruction once, upload the reply as the answer. No tools, no turns."""
 
-    capabilities = AgentCapabilities(reasoning_effort=True)
+    capabilities = AgentCapabilities(reasoning_effort=True, atif=True)
     options_model = SingleShotOptions
     options: SingleShotOptions
 
@@ -80,6 +102,7 @@ class SingleShotAgent(BaseAgent):
         """Nothing to install: inference runs on the Harbor host."""
 
     async def run(self, instruction: str, environment: BaseEnvironment, context: AgentContext) -> None:
+        asked = datetime.now(UTC)
         try:
             completion = await asyncio.to_thread(llm.complete, self.spec, instruction, role=SOLVER_ROLE)
         except llm.LLMError as exc:
@@ -87,12 +110,25 @@ class SingleShotAgent(BaseAgent):
         record_completion(context, completion)
         answer = self.logs_dir / "answer.json"
         answer.write_text(completion.text, encoding="utf-8")
+        trajectory = trajectory_of(
+            instruction,
+            completion,
+            self.spec,
+            asked=asked,
+            agent=self.name(),
+            version=self.version(),
+            model_name=self.model_name,
+        )
+        (self.logs_dir / "trajectory.json").write_text(
+            trajectory.model_dump_json(indent=2, exclude_none=True), encoding="utf-8"
+        )
         await environment.upload_file(answer, ANSWER_PATH)
 
 
 def record_completion(context: AgentContext, completion: Completion) -> None:
     """Tokens, cost and the answering model into Harbor's agent context."""
     context.n_input_tokens = completion.input_tokens
+    context.n_cache_tokens = 0  # no prompt cache is used; left unset, Harbor's viewer totals no tokens
     context.n_output_tokens = completion.output_tokens
     context.cost_usd = completion.cost_usd
     context.model_usage = {
@@ -105,22 +141,96 @@ def record_completion(context: AgentContext, completion: Completion) -> None:
     context.metadata = completion.model_dump(exclude={"text", "parsed"})
 
 
+def trajectory_of(
+    instruction: str,
+    completion: Completion,
+    spec: RoleSpec,
+    *,
+    asked: datetime,
+    agent: str,
+    version: str,
+    model_name: str | None,
+) -> Trajectory:
+    """The single exchange as an ATIF trajectory: the instruction, then the reply with its tokens and cost.
+
+    `model_name` is the name Harbor was given (`-m`), which is the one its viewer can price; the model that
+    answered, the refusal and stop reason are under the reply step's `extra`.
+    """
+    metrics = Metrics(
+        prompt_tokens=completion.input_tokens,
+        completion_tokens=completion.output_tokens,
+        cost_usd=completion.cost_usd,
+    )
+    reply = Step(
+        step_id=2,
+        timestamp=datetime.now(UTC).isoformat(),
+        source="agent",
+        model_name=model_name,
+        reasoning_effort=spec.effort,
+        message=completion.text,
+        metrics=metrics,
+        llm_call_count=1,
+        extra=completion.model_dump(exclude={"text", "parsed", "input_tokens", "output_tokens", "cost_usd"}),
+    )
+    return Trajectory(
+        agent=Agent(name=agent, version=version, model_name=model_name),
+        steps=[Step(step_id=1, timestamp=asked.isoformat(), source="user", message=instruction), reply],
+        final_metrics=FinalMetrics(
+            total_prompt_tokens=completion.input_tokens,
+            total_completion_tokens=completion.output_tokens,
+            total_cost_usd=completion.cost_usd,
+            total_steps=2,
+        ),
+    )
+
+
 def solver_spec(model_name: str | None, effort: Effort | None = None) -> RoleSpec:
-    """The RoleSpec for Harbor's `-m`: the roster's entry for that model, else one by name prefix."""
+    """The RoleSpec for Harbor's `-m`: a roster's entry for that model, else one from the name alone."""
     if not model_name:
-        raise ValueError("SingleShotAgent needs a model: -m claude-… or -m gpt-…")
-    model = model_name.rpartition("/")[2]
-    spec = roster_specs().get(model)
+        raise ValueError("SingleShotAgent needs a model, e.g. -m anthropic/claude-sonnet-5-5")
+    rosters = roster_specs()
+    prefix, _, rest = model_name.partition("/")
+    if model_name in rosters:  # a roster id as written, e.g. qwen/qwen4-max: no provider prefix to read
+        if rest and prefix in PROVIDERS and rest in rosters:
+            raise ValueError(
+                f"{model_name!r} is both a roster id and {prefix}'s name for the roster id {rest!r}; "
+                "rename one of the two roster entries"
+            )
+        provider, model = None, model_name
+    elif rest and prefix in PROVIDERS:
+        provider, model = PROVIDERS[prefix], rest
+    elif rest:
+        raise ValueError(
+            f"{model_name!r}: {prefix!r} is neither a provider ({', '.join(PROVIDERS)}) nor the start of a "
+            f"model id listed in a roster under {ROSTERS}"
+        )
+    else:
+        provider, model = None, model_name
+    spec = rosters.get(model)
+    if spec is not None and provider not in (None, spec.provider):
+        raise ValueError(
+            f"{model_name!r}: the roster serves {spec.model} through {spec.provider}, not {provider}"
+        )
     if spec is None:
-        provider = provider_of(model)
-        if provider is None:
-            raise ValueError(f"cannot tell which provider serves {model!r}: expected claude-… or gpt-…")
-        spec = RoleSpec(provider=cast(Provider, provider), model=model)
+        named = provider or provider_of(model)
+        if named is None:
+            raise ValueError(
+                f"cannot tell which provider serves {model_name!r}: name it <provider>/<model> with the "
+                f"provider one of {', '.join(PROVIDERS)}, or list it in a roster under {ROSTERS}"
+            )
+        spec = RoleSpec(provider=cast(Provider, named), model=model)
     return spec.model_copy(update={"effort": effort}) if effort else spec
 
 
+def harbor_name(spec: RoleSpec) -> str:
+    """The `<LiteLLM provider>/<model id>` name Harbor and its viewer group a model by."""
+    prefix = "gemini" if spec.provider == "google" else spec.provider
+    return f"{prefix}/{spec.model}"
+
+
 def roster_specs(path: Path = ROSTER) -> dict[str, RoleSpec]:
-    """Every model the roster names, by model id; a model's `panel` entry wins."""
+    """Every model the rosters name, by model id: the default roster (a model's `panel` entry wins), then
+    the `roles.bench` list of each bench*.yaml beside it."""
     if not path.exists():
         raise FileNotFoundError(f"{path} is missing: SingleShotAgent reads its models and prices there")
     roster = llm.load_roster(OmegaConf.to_container(OmegaConf.load(path), resolve=True))
@@ -130,4 +240,9 @@ def roster_specs(path: Path = ROSTER) -> dict[str, RoleSpec]:
         for spec in value if isinstance(value, list) else [value]:
             if spec is not None:
                 specs.setdefault(spec.model, spec)
+    for bench in sorted(path.parent.glob("bench*.yaml")):
+        roles = (OmegaConf.to_container(OmegaConf.load(bench), resolve=True) or {}).get("roles") or {}
+        for entry in roles.get("bench") or []:
+            spec = RoleSpec.model_validate(entry)
+            specs.setdefault(spec.model, spec)
     return specs
