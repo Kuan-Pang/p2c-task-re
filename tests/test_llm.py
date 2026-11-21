@@ -11,6 +11,7 @@ import pytest
 from anthropic.types import Message
 from anthropic.types.beta import BetaMessage
 from omegaconf import OmegaConf
+from openai.types.chat import ChatCompletion
 from openai.types.responses import Response
 from pydantic import ValidationError
 
@@ -125,6 +126,43 @@ def openai_response(content, *, status="completed", incomplete=None, model="gpt-
                 "output_tokens": 300,
                 "output_tokens_details": {"reasoning_tokens": 250},
                 "total_tokens": 500,
+            },
+        }
+    )
+
+
+class FakeChat:
+    def __init__(self, response):
+        self.response, self.calls = response, []
+        self.chat = SimpleNamespace(completions=self)
+
+    def create(self, **kwargs):
+        self.calls.append(kwargs)
+        return self.response
+
+
+def chat_completion(text, *, model="gemini-4-carbon", finish="stop", refusal=None, total=140, **extra):
+    """A Chat Completions reply of 100 prompt and 40 completion tokens; `extra` lands on `usage`, as
+    OpenRouter's `cost` does."""
+    prompt, completion = 100, 40
+    return ChatCompletion.model_validate(
+        {
+            "id": "chatcmpl_1",
+            "object": "chat.completion",
+            "created": 0,
+            "model": model,
+            "choices": [
+                {
+                    "index": 0,
+                    "finish_reason": finish,
+                    "message": {"role": "assistant", "content": text, "refusal": refusal},
+                }
+            ],
+            "usage": {
+                "prompt_tokens": prompt,
+                "completion_tokens": completion,
+                "total_tokens": total,
+                **extra,
             },
         }
     )
@@ -305,6 +343,176 @@ def test_openai_fallback_is_recorded_not_faked(monkeypatch, tmp_path):
 
 
 # ── cost, ledger integration, errors ──────────────────────────────────────────────────────────────
+
+
+# ── chat completions providers (benchmark solvers) ────────────────────────────────────────────────
+
+GEMINI = RoleSpec(
+    provider="google", model="gemini-4-carbon", price_per_mtok=Price(input=2.0, output=10.0), effort="max"
+)
+QWEN = RoleSpec(
+    provider="openrouter", model="qwen/qwen4-max", price_per_mtok=Price(input=1.0, output=4.0), effort="max"
+)
+
+
+def test_google_request_shape_and_thinking_tokens_are_billed_as_output(monkeypatch):
+    # Gemini's compatibility API counts thinking only in total_tokens: 100 in, 40 visible, 360 thought.
+    client = use(monkeypatch, "google", FakeChat(chat_completion("hello", total=500)))
+    out = complete(GEMINI, "hi", role="solver", system="be brief")
+
+    (kwargs,) = client.calls
+    assert kwargs == {
+        "model": "gemini-4-carbon",
+        "messages": [{"role": "system", "content": "be brief"}, {"role": "user", "content": "hi"}],
+        "max_completion_tokens": 32000,
+        "reasoning_effort": "high",  # the compatibility layer stops at high
+    }
+    assert out.text == "hello" and not out.refusal and out.stop_reason == "stop"
+    assert (out.input_tokens, out.output_tokens) == (100, 400)
+    assert out.cost_usd == pytest.approx((100 * 2.0 + 400 * 10.0) / 1e6)
+
+
+def test_openrouter_request_shape_and_cost_comes_from_the_response(monkeypatch):
+    reply = chat_completion("hello", model="qwen/qwen4-max", cost=0.0123)
+    reply.provider = "Alibaba"  # OpenRouter names the serving host beside the standard fields
+    client = use(monkeypatch, "openrouter", FakeChat(reply))
+    out = complete(QWEN, [{"role": "user", "content": "hi"}], role="solver", schema=SCHEMA)
+
+    (kwargs,) = client.calls
+    assert kwargs == {
+        "model": "qwen/qwen4-max",
+        "messages": [{"role": "user", "content": "hi"}],
+        "max_tokens": 32000,
+        "extra_body": {
+            "reasoning": {"effort": "xhigh"},
+            "usage": {"include": True},
+            "provider": {"order": ["Alibaba"], "allow_fallbacks": False},  # llm.OPENROUTER_HOSTS
+        },
+        "response_format": {
+            "type": "json_schema",
+            "json_schema": {"name": "answer", "schema": SCHEMA, "strict": True},
+        },
+    }
+    assert out.model == "qwen/qwen4-max" and out.parsed is None  # "hello" is not a JSON object
+    assert (out.input_tokens, out.output_tokens) == (100, 40)
+    assert out.cost_usd == pytest.approx(0.0123)  # the billed figure, not the price table's
+    assert out.served_by == "Alibaba"
+
+
+def test_an_openrouter_model_with_no_listed_host_is_routed_freely(monkeypatch):
+    other = QWEN.model_copy(update={"model": "qwen/qwen3.8-max-prime"})
+    client = use(monkeypatch, "openrouter", FakeChat(chat_completion("hello", model=other.model)))
+    out = complete(other, "hi", role="solver")
+    assert "provider" not in client.calls[0]["extra_body"] and out.served_by is None
+
+
+def test_openrouter_without_a_reported_cost_uses_the_price_table(monkeypatch):
+    use(monkeypatch, "openrouter", FakeChat(chat_completion('{"answer": "x"}', model="qwen/qwen4-max")))
+    out = complete(QWEN, "hi", role="solver", schema=SCHEMA)
+    assert out.parsed == {"answer": "x"}
+    assert out.cost_usd == pytest.approx((100 * 1.0 + 40 * 4.0) / 1e6)
+
+
+@pytest.mark.parametrize(
+    ("reply", "category"),
+    [
+        (chat_completion(None, finish="content_filter"), "content_filter"),
+        (chat_completion(None, refusal="I can't help with that."), None),
+    ],
+)
+def test_chat_refusals_are_reported_not_raised(monkeypatch, reply, category):
+    use(monkeypatch, "google", FakeChat(reply))
+    out = complete(GEMINI, "hi", role="solver", schema=SCHEMA)
+    assert out.refusal and out.parsed is None and out.refusal_category == category
+    assert out.text == ("" if category else "I can't help with that.")
+
+
+def test_a_chat_reply_with_no_choices_is_a_failed_call(monkeypatch, tmp_path):
+    empty = ChatCompletion.model_construct(id="x", choices=[], model="qwen/qwen4-max", usage=None)
+    use(monkeypatch, "openrouter", FakeChat(empty))
+    ledger = Ledger(tmp_path / "calls.jsonl")
+    with pytest.raises(LLMError, match="no choices"):
+        complete(QWEN, "hi", role="solver", ledger=ledger)
+    [line] = (tmp_path / "calls.jsonl").read_text(encoding="utf-8").splitlines()
+    record = CallRecord.model_validate_json(line)
+    assert record.error and "no choices" in record.error and record.provider == "openrouter"
+
+
+def _with_choice(reply: ChatCompletion, **fields) -> ChatCompletion:
+    for name, value in fields.items():
+        setattr(reply.choices[0], name, value)
+    return reply
+
+
+@pytest.mark.parametrize(
+    ("reply", "message"),
+    [
+        # OpenRouter carries a mid-generation failure on the choice, beside the partial text.
+        (
+            _with_choice(chat_completion('{"answer": "par', model="qwen/qwen4-max"), error={"code": 502}),
+            "generation failed upstream: {'code': 502}",
+        ),
+        # The live client does not validate finish_reason, so "error" arrives as sent.
+        (
+            _with_choice(chat_completion("", model="qwen/qwen4-max"), finish_reason="error"),
+            "generation failed upstream: finish_reason error",
+        ),
+        # A cold host returns nothing and no reason.
+        (chat_completion("", model="qwen/qwen4-max"), "empty reply with finish_reason 'stop'"),
+        (chat_completion(None, model="qwen/qwen4-max"), "empty reply with finish_reason 'stop'"),
+    ],
+)
+def test_an_upstream_failure_inside_a_200_is_a_failed_call_not_an_answer(monkeypatch, reply, message):
+    use(monkeypatch, "openrouter", FakeChat(reply))
+    with pytest.raises(LLMError, match=message):
+        complete(QWEN, "hi", role="solver")
+
+
+def test_an_answer_cut_off_at_the_cap_is_still_the_models_answer(monkeypatch):
+    use(monkeypatch, "google", FakeChat(chat_completion("", finish="length", total=32100)))
+    out = complete(GEMINI, "hi", role="solver")
+    assert out.text == "" and not out.refusal and out.stop_reason == "length"
+    assert out.output_tokens == 32000  # all of it thinking
+
+
+def test_a_status_errors_body_reaches_the_ledger(monkeypatch, tmp_path):
+    class Quota(Exception):
+        body = [{"error": {"status": "RESOURCE_EXHAUSTED", "message": "quota exceeded for the day"}}]
+
+        def __str__(self):
+            return "Error code: 429"
+
+    class Failing:
+        chat = SimpleNamespace(completions=SimpleNamespace(create=lambda **_: (_ for _ in ()).throw(Quota())))
+
+    use(monkeypatch, "google", Failing())
+    with pytest.raises(LLMError, match=r"Error code: 429 \| .*RESOURCE_EXHAUSTED"):
+        complete(GEMINI, "hi", role="solver", ledger=Ledger(tmp_path / "calls.jsonl"))
+    assert "quota exceeded for the day" in (tmp_path / "calls.jsonl").read_text(encoding="utf-8")
+
+
+def test_chat_fallback_is_recorded_not_faked(monkeypatch):
+    use(monkeypatch, "google", FakeChat(chat_completion("hello")))
+    with pytest.warns(UserWarning, match="google has no server-side refusal fallback"):
+        out = complete(GEMINI, "hi", role="generator", allow_fallback=True)
+    assert not out.fallback_used
+
+
+def test_chat_clients_point_at_the_providers_own_endpoint(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-placeholder")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test-placeholder")
+    llm.get_client.cache_clear()
+    try:
+        google, router = llm.get_client("google"), llm.get_client("openrouter")
+        assert str(google.base_url) == "https://generativelanguage.googleapis.com/v1beta/openai/"
+        assert str(router.base_url).rstrip("/") == "https://openrouter.ai/api/v1"
+        assert google.max_retries == router.max_retries == llm.MAX_RETRIES
+        monkeypatch.delenv("GEMINI_API_KEY")
+        llm.get_client.cache_clear()
+        with pytest.raises(RuntimeError, match="GEMINI_API_KEY is not set"):
+            llm.get_client("google")
+    finally:
+        llm.get_client.cache_clear()
 
 
 def test_cost_usd():

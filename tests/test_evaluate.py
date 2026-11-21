@@ -551,6 +551,12 @@ def test_the_default_judges_are_the_real_ones_unbuilt() -> None:
     assert ev.JudgeConfig(regrade_model=None).build()[1] is None
 
 
+def test_a_vendor_slash_in_a_model_id_stays_one_trial_folder() -> None:
+    qwen = RoleSpec(provider="openrouter", model="qwen/qwen4-max")
+    assert ev.agent_name(qwen) == "qwen__qwen4-max"
+    assert ev.agent_name(SOLVER) == "claude-sonnet-5-5"
+
+
 def test_agents_need_distinct_names(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="share a trial folder"):
         ev.evaluate(TASKS, [SOLVER, SOLVER.model_copy(update={"effort": "low"})], tmp_path)

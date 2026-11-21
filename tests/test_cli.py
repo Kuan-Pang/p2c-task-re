@@ -222,6 +222,22 @@ def test_a_finished_stage_is_skipped_on_resume(tmp_path: Path, monkeypatch: pyte
     assert read_json(tmp_path / "config.json")["budget_usd"] == 5.0
 
 
+def test_a_finished_stage_with_an_invalid_trial_runs_again_on_resume(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cfg = eval_config("eval.agents=[nop]")
+    run.run_pipeline(cfg, tmp_path)
+    path = tmp_path / "eval" / "summary.json"
+    summary = read_json(path)
+    summary["rows"][0] |= {"n_valid": 0, "n_invalid": 1}  # as a transient API failure leaves it
+    path.write_text(json.dumps(summary), encoding="utf-8")
+
+    run.run_pipeline(cfg, tmp_path)  # the runner reads finished trials back and re-runs the rest
+    again = read_json(path)
+    assert [row["n_invalid"] for row in again["rows"]] == [0] * len(again["rows"])
+    assert again["rows"][0]["n_resumed"] == 1  # the trial folder itself was finished, so nothing was re-run
+
+
 def test_resuming_with_a_different_config_is_refused(tmp_path: Path) -> None:
     run.run_pipeline(eval_config("eval.agents=[nop]"), tmp_path)
     changed = eval_config("eval.agents=[nop]", "eval.k=2", "stages.grading.judge_samples=1")
@@ -241,7 +257,11 @@ def older_snapshot(cfg: Config, path: Path, *, without: tuple[str, ...] = ("buil
 
 
 def test_a_run_folder_older_than_a_config_key_resumes_under_the_value_it_ran_with(tmp_path: Path) -> None:
-    assert run.ADDED_KEYS == {"stages.build.rationale_ask": False, "stages.critic.stem_blocking": False}
+    assert run.ADDED_KEYS == {
+        "stages.build.rationale_ask": False,
+        "stages.critic.stem_blocking": False,
+        "models.roles.bench": None,
+    }
     cfg, path = eval_config(), tmp_path / "config.json"
     older_snapshot(cfg, path)
     stored = read_json(path)
@@ -249,6 +269,8 @@ def test_a_run_folder_older_than_a_config_key_resumes_under_the_value_it_ran_wit
     assert run.changed_keys(stored, cfg.model_dump(mode="json")) == ["stages.build", "stages.critic"]
     assert run.changed_keys(run.with_added_keys(stored), cfg.model_dump(mode="json")) == []
     assert "build" not in stored["stages"]  # with_added_keys returns a copy
+    del stored["models"]["roles"]["bench"]  # a folder from before the bench role existed: it ran without one
+    assert run.changed_keys(run.with_added_keys(stored), cfg.model_dump(mode="json")) == []
 
     run.write_snapshot(cfg, path)  # both keys false, as the run behaved: not a change
     stages = read_json(path)["stages"]  # and the rewritten snapshot carries the new keys

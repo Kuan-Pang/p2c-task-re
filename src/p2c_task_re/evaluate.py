@@ -185,9 +185,10 @@ class Trial:
 
 
 def agent_name(agent: Agent) -> str:
-    """The trial folder name: "oracle", "nop", or the model id."""
+    """The trial folder name: "oracle", "nop", or the model id (a "/" in it, as in OpenRouter's
+    `vendor/model` ids, becomes "__" so the name stays one folder)."""
     if isinstance(agent, RoleSpec):
-        return agent.model
+        return agent.model.replace("/", "__")
     if agent not in BUILTIN_AGENTS:
         raise ValueError(f"agent {agent!r} is neither {' nor '.join(BUILTIN_AGENTS)} nor a RoleSpec")
     return agent

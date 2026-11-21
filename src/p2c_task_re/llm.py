@@ -4,10 +4,15 @@
 sampling, so repeated samples are repeated calls), requests JSON through each provider's structured-output
 mode when a schema is given, reports refusals instead of retrying them, and records every call in the ledger.
 Transient errors (429, 5xx, connection) are retried by the SDK clients themselves (`MAX_RETRIES`).
+
+Two more providers serve benchmark solvers only (`models.roles.bench`), both through the OpenAI SDK's Chat
+Completions client pointed at the provider's own endpoint (`CHAT_ENDPOINTS`): `google` is Google's
+OpenAI-compatible Gemini API, `openrouter` is OpenRouter. Neither is a judge or a pipeline role.
 """
 
 import functools
 import json
+import os
 import time
 import warnings
 from typing import Literal
@@ -18,8 +23,32 @@ from pydantic import BaseModel, ConfigDict
 
 from p2c_task_re.ledger import CallRecord, Ledger
 
-Provider = Literal["anthropic", "openai"]
+Provider = Literal["anthropic", "openai", "google", "openrouter"]
 Effort = Literal["low", "medium", "high", "xhigh", "max"]
+
+# The Chat Completions providers: base URL and the environment variable that holds the key.
+CHAT_ENDPOINTS: dict[str, tuple[str, str]] = {
+    "google": ("https://generativelanguage.googleapis.com/v1beta/openai/", "GEMINI_API_KEY"),
+    "openrouter": ("https://openrouter.ai/api/v1", "OPENROUTER_API_KEY"),
+}
+# Our five effort levels as each Chat Completions provider spells them. Gemini's compatibility layer takes
+# `reasoning_effort` up to "high"; OpenRouter's `reasoning.effort` goes up to "xhigh".
+CHAT_EFFORT: dict[str, dict[str, str]] = {
+    "google": {"low": "low", "medium": "medium", "high": "high", "xhigh": "high", "max": "high"},
+    "openrouter": {"low": "low", "medium": "medium", "high": "high", "xhigh": "xhigh", "max": "xhigh"},
+}
+# OpenRouter serves an open-weights model from many hosts at different quantizations (qwen/qwen3.8-27b:
+# 25 hosts, 4-bit to 16-bit, on 2026-11-19). A model listed here is served only by the named hosts, in
+# order, with no fallback to any other, so its answers come from one deployment: the model maker's own.
+OPENROUTER_HOSTS: dict[str, list[str]] = {
+    "qwen/qwen3.8-flash": ["Alibaba"],
+    "qwen/qwen4-max": ["Alibaba"],
+    "qwen/qwen3.8-27b": ["Alibaba"],
+    "moonshotai/kimi-k3": ["Moonshot AI"],
+    "moonshotai/kimi-k3.1-pro": ["Moonshot AI"],
+}
+# A reply that ends for one of these reasons may be empty and still be the model's answer.
+EMPTY_IS_AN_ANSWER = frozenset({"length", "content_filter"})
 
 MAX_RETRIES = 4
 TIMEOUT_S = 900.0
@@ -57,6 +86,7 @@ class Completion(BaseModel):
     refusal: bool
     refusal_category: str | None
     model: str  # the model that actually answered; differs from the request when a fallback fired
+    served_by: str | None = None  # OpenRouter only: the host that served the call
     fallback_used: bool
     stop_reason: str | None
     input_tokens: int
@@ -108,6 +138,12 @@ def get_client(provider: Provider) -> anthropic.Anthropic | openai.OpenAI:
     """One SDK client per provider, created on first use; the key comes from the environment."""
     if provider == "anthropic":
         return anthropic.Anthropic(max_retries=MAX_RETRIES, timeout=TIMEOUT_S)
+    if provider in CHAT_ENDPOINTS:
+        base_url, key_env = CHAT_ENDPOINTS[provider]
+        key = os.environ.get(key_env)
+        if not key:
+            raise RuntimeError(f"{key_env} is not set, so the {provider} provider cannot be called")
+        return openai.OpenAI(base_url=base_url, api_key=key, max_retries=MAX_RETRIES, timeout=TIMEOUT_S)
     return openai.OpenAI(max_retries=MAX_RETRIES, timeout=TIMEOUT_S)
 
 
@@ -134,22 +170,29 @@ def complete(
     written in the strict subset both providers accept (every object has `additionalProperties: false` and
     lists all its properties as `required`); `parsed` is None if the text is not a JSON object (a refusal,
     or output cut off at `max_tokens`). `allow_fallback` turns on Anthropic's server-side refusal fallback;
-    OpenAI has none, so there it is recorded as requested-but-unused. Raises `BudgetExceeded` before the
-    call if the ledger's budget is spent, and `LLMError` if the call fails.
+    no other provider has one, so there it is recorded as requested-but-unused. Raises `BudgetExceeded`
+    before the call if the ledger's budget is spent, and `LLMError` if the call fails.
     """
     if ledger is not None:
         ledger.check_budget()
-    if allow_fallback and spec.provider == "openai":
-        warnings.warn("OpenAI has no server-side refusal fallback; allow_fallback is ignored", stacklevel=2)
+    if allow_fallback and spec.provider != "anthropic":
+        warnings.warn(
+            f"{spec.provider} has no server-side refusal fallback; allow_fallback is ignored", stacklevel=2
+        )
 
     start = time.monotonic()
     try:
         if spec.provider == "anthropic":
             completion = _complete_anthropic(spec, messages, system, schema, allow_fallback)
+        elif spec.provider in CHAT_ENDPOINTS:
+            completion = _complete_chat(spec, messages, system, schema)
         else:
             completion = _complete_openai(spec, messages, system, schema)
     except Exception as exc:
         error = f"{type(exc).__name__}: {exc}"
+        body = getattr(exc, "body", None)  # an SDK status error: Gemini's says why only in the body
+        if body and str(body) not in error:
+            error = f"{error} | {body}"
         if ledger is not None:
             ledger.record(
                 CallRecord(
@@ -278,6 +321,70 @@ def _complete_openai(
         input_tokens=input_tokens,
         output_tokens=output_tokens,
         cost_usd=cost_usd(spec.price_per_mtok, input_tokens, output_tokens),
+        latency_s=0.0,
+    )
+
+
+def _complete_chat(
+    spec: RoleSpec, messages: str | list[dict], system: str | None, schema: dict | None
+) -> Completion:
+    """One Chat Completions call to a `CHAT_ENDPOINTS` provider (Gemini's compatibility API, OpenRouter)."""
+    chat = [{"role": "user", "content": messages}] if isinstance(messages, str) else list(messages)
+    if system is not None:
+        chat = [{"role": "system", "content": system}, *chat]
+    effort = CHAT_EFFORT[spec.provider][spec.effort]
+    kwargs: dict = {"model": spec.model, "messages": chat}
+    if spec.provider == "google":
+        kwargs |= {"max_completion_tokens": spec.max_tokens, "reasoning_effort": effort}
+    else:  # OpenRouter's own request fields ride in the body; `usage.include` returns the billed cost
+        kwargs["max_tokens"] = spec.max_tokens
+        kwargs["extra_body"] = {"reasoning": {"effort": effort}, "usage": {"include": True}}
+        if hosts := OPENROUTER_HOSTS.get(spec.model):
+            kwargs["extra_body"]["provider"] = {"order": hosts, "allow_fallbacks": False}
+    if schema is not None:
+        json_schema = {"name": "answer", "schema": schema, "strict": True}
+        kwargs["response_format"] = {"type": "json_schema", "json_schema": json_schema}
+
+    response = get_client(spec.provider).chat.completions.create(**kwargs)
+    # OpenRouter reports an upstream failure as a 200: an `error` body with no choices, or an error on the
+    # choice beside whatever was generated before it. Either is a failed call, not an answer.
+    failure = getattr(response, "error", None)
+    if not response.choices:
+        raise RuntimeError(f"response has no choices: {failure}")
+    choice = response.choices[0]
+    failure = failure or getattr(choice, "error", None)
+    if failure or choice.finish_reason == "error":
+        raise RuntimeError(f"generation failed upstream: {failure or 'finish_reason error'}")
+    declined = getattr(choice.message, "refusal", None)
+    refusal = bool(declined) or choice.finish_reason == "content_filter"
+    text = choice.message.content or declined or ""
+    if not text and choice.finish_reason not in EMPTY_IS_AN_ANSWER:
+        # Nothing came back and nothing says why (a cold or scaling host does this): worth another try.
+        raise RuntimeError(f"empty reply with finish_reason {choice.finish_reason!r}")
+
+    usage = response.usage
+    input_tokens = usage.prompt_tokens if usage else 0
+    output_tokens = usage.completion_tokens if usage else 0
+    if usage and usage.total_tokens:
+        # Gemini reports its thinking tokens only in the total; they are billed as output.
+        output_tokens = max(output_tokens, usage.total_tokens - input_tokens)
+    billed = getattr(usage, "cost", None) if usage else None  # OpenRouter's own figure for this call
+    return Completion(
+        text=text,
+        parsed=_parse_json(text) if schema is not None and not refusal else None,
+        refusal=refusal,
+        refusal_category="content_filter" if choice.finish_reason == "content_filter" else None,
+        model=response.model or spec.model,
+        served_by=getattr(response, "provider", None),
+        fallback_used=False,
+        stop_reason=choice.finish_reason,
+        input_tokens=input_tokens,
+        output_tokens=output_tokens,
+        cost_usd=(
+            float(billed)
+            if isinstance(billed, int | float)
+            else cost_usd(spec.price_per_mtok, input_tokens, output_tokens)
+        ),
         latency_s=0.0,
     )
 

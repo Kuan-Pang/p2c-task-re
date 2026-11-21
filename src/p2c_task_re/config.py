@@ -64,6 +64,8 @@ class Roles(BaseModel):
     judge: RoleSpec
     judge_regrade: RoleSpec | None
     heldout: RoleSpec | None
+    # The solver models `eval.agents=[bench]` runs; set by configs/models/bench.yaml, null otherwise.
+    bench: list[RoleSpec] | None = None
 
 
 class Models(BaseModel):

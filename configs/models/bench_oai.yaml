@@ -1,0 +1,17 @@
+# The default roster plus `roles.bench` holding only the three OpenAI solvers of `bench.yaml`, for the
+# reasoning-effort sweep: one run per effort level, the level set from the command line, everything else
+# (output cap, prices, no sampling parameters) as in `bench.yaml`. A trial folder is named by model id, so two
+# effort levels of one model cannot share a run.
+#   for e in low medium xhigh max: uv run p2c-pipeline +experiment=eval models=bench_oai 'eval.agents=[bench]' \
+#     eval.dataset=<folder> eval.k=1 models.roles.bench.0.effort=$e models.roles.bench.1.effort=$e \
+#     models.roles.bench.2.effort=$e run_name=<name>_$e
+# `high` is the level every `bench.yaml` run already used.
+defaults:
+  - default
+  - _self_
+
+roles:
+  bench:
+    - {provider: openai, model: gpt-6.2-astra, effort: high, max_tokens: 32000, price_per_mtok: {input: 8.0, output: 40.0}}
+    - {provider: openai, model: gpt-6.1-terra, effort: high, max_tokens: 32000, price_per_mtok: {input: 1.0, output: 5.0}}
+    - {provider: openai, model: gpt-6-luna, effort: high, max_tokens: 32000, price_per_mtok: {input: 0.1, output: 0.5}}

@@ -70,7 +70,11 @@ RESUMABLE = ("run_name", "run_stages", "budget_usd", "concurrency")
 # Config keys introduced after run folders existed, each with the value under which the older runs behaved.
 # A config.json that lacks the key is read as holding this value (`with_added_keys`), so such a folder
 # resumes under that value and under no other.
-ADDED_KEYS: dict[str, Any] = {"stages.build.rationale_ask": False, "stages.critic.stem_blocking": False}
+ADDED_KEYS: dict[str, Any] = {
+    "stages.build.rationale_ask": False,
+    "stages.critic.stem_blocking": False,
+    "models.roles.bench": None,
+}
 
 # The candidate gates in docs/pipeline.md §3 order, cheapest first: each is `(ctx, cand) -> GateResult`.
 GATES: tuple[tuple[GateName, Callable[[Context, Candidate], GateResult]], ...] = (
@@ -479,8 +483,13 @@ def evaluate_stage(ctx: Context) -> None:
     cfg = ctx.cfg
     out_dir = ctx.run_dir / "eval"
     if (out_dir / "summary.json").exists():
-        log.info("evaluate: %s exists, skipping", out_dir / "summary.json")
-        return
+        stored = json.loads((out_dir / "summary.json").read_text(encoding="utf-8"))
+        invalid = sum(row["n_invalid"] for row in stored["rows"])
+        if not invalid:
+            log.info("evaluate: %s exists, skipping", out_dir / "summary.json")
+            return
+        # A trial a transient failure left invalid is run again; every finished one is read back unpaid.
+        log.info("evaluate: %d invalid trial(s) in %s: running those again", invalid, out_dir)
     tasks = eval_tasks(cfg)
     agents = eval_agents(cfg)
     judging = ctx.judging()

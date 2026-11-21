@@ -1,0 +1,13 @@
+# The default roster plus `roles.bench` holding GPT-6.2 Sol alone, for the reasoning-effort sweep (see
+# `bench_oai.yaml`, whose three models it joins). GPT-6.2 Sol is not in `bench.yaml`, so its `high` level is a run
+# of its own here rather than a reuse. Model id from the account's model list and price from
+# developers.openai.com/api/docs/models/gpt-6.2-sol, both on 2026-11-20.
+#   for e in low medium high xhigh max: uv run p2c-pipeline +experiment=eval models=bench_oai_sol \
+#     'eval.agents=[bench]' eval.dataset=<folder> eval.k=1 models.roles.bench.0.effort=$e run_name=<name>_$e
+defaults:
+  - default
+  - _self_
+
+roles:
+  bench:
+    - {provider: openai, model: gpt-6.2-sol, effort: high, max_tokens: 32000, price_per_mtok: {input: 2.0, output: 10.0}}

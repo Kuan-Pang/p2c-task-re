@@ -157,7 +157,8 @@ def test_a_list_role_and_a_single_field_are_overridden_too() -> None:
 
 def test_a_role_is_a_rolespec() -> None:
     message = problems("models.roles.critic.provider=mistral", "models.roles.judge.effort=extreme")
-    assert "models.roles.critic.provider: Input should be 'anthropic' or 'openai'" in message
+    providers = "'anthropic', 'openai', 'google' or 'openrouter'"
+    assert f"models.roles.critic.provider: Input should be {providers}" in message
     assert "models.roles.judge.effort:" in message
 
 
@@ -201,3 +202,39 @@ def test_a_family_takes_only_its_own_directions() -> None:
 def test_corpus_priority_must_list_each_corpus() -> None:
     message = problems("data.corpus_priority=[immunology]")
     assert "data: corpus_priority ['immunology'] must list each" in message
+
+
+def test_the_bench_roster_adds_seventeen_distinct_solvers_to_the_default_roles() -> None:
+    default = compose_config("+experiment=eval")
+    assert default.models.roles.bench is None
+    assert "unset (null)" in problems("+experiment=eval", "eval.agents=[bench]")
+
+    cfg = compose_config("+experiment=eval", "models=bench", "eval.agents=[bench]")
+    bench = cfg.models.roles.bench
+    assert bench is not None and len(bench) == len({spec.model for spec in bench}) == 17
+    assert {spec.provider for spec in bench} == {"anthropic", "openai", "google", "openrouter"}
+    assert all(spec.effort == "high" and spec.max_tokens == 32000 for spec in bench)
+    assert all(spec.price_per_mtok.input and spec.price_per_mtok.output for spec in bench)
+    assert run.eval_agents(cfg) == bench
+    # Everything but the bench role is the default roster.
+    rest = {"exclude": {"bench"}}
+    assert cfg.models.roles.model_dump(**rest) == default.models.roles.model_dump(**rest)
+
+
+def test_the_effort_sweep_rosters_take_the_level_from_the_command_line() -> None:
+    """bench_oai and bench_oai_sol hold the OpenAI solvers of the reasoning-effort sweep; a run sets one level
+    for all of its models with `models.roles.bench.<i>.effort=<level>` and changes nothing else about them."""
+    bench = compose_config("+experiment=eval", "models=bench").models.roles.bench
+    by_model = {spec.model: spec for spec in bench}
+    levels = [f"models.roles.bench.{i}.effort=max" for i in range(3)]
+    cfg = compose_config("+experiment=eval", "models=bench_oai", "eval.agents=[bench]", *levels)
+    three = cfg.models.roles.bench
+    assert [spec.model for spec in three] == ["gpt-6.2-astra", "gpt-6.1-terra", "gpt-6-luna"]
+    assert all(spec.effort == "max" for spec in three)
+    assert all(spec.model_copy(update={"effort": "high"}) == by_model[spec.model] for spec in three)
+
+    (sol,) = compose_config(
+        "+experiment=eval", "models=bench_oai_sol", "eval.agents=[bench]", "models.roles.bench.0.effort=low"
+    ).models.roles.bench
+    assert (sol.provider, sol.model, sol.effort, sol.max_tokens) == ("openai", "gpt-6.2-sol", "low", 32000)
+    assert "gpt-6.2-sol" not in by_model  # its `high` level is a run of its own, not a reuse
