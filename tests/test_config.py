@@ -213,7 +213,18 @@ def test_the_bench_roster_adds_seventeen_distinct_solvers_to_the_default_roles()
     bench = cfg.models.roles.bench
     assert bench is not None and len(bench) == len({spec.model for spec in bench}) == 17
     assert {spec.provider for spec in bench} == {"anthropic", "openai", "google", "openrouter"}
-    assert all(spec.effort == "high" and spec.max_tokens == 32000 for spec in bench)
+    assert all(spec.effort == "high" for spec in bench)
+    # 128,000 output tokens, and the provider's own limit where that is lower.
+    lower = {spec.model: spec.max_tokens for spec in bench if spec.max_tokens != 128000}
+    assert lower == {
+        "gemini-4-carbon": 32768,
+        "gemini-4-argon": 32768,
+        "gemini-4-hydrogen": 65536,
+        "gemini-4-neon": 65536,
+    }
+    # The default roster's panel entry is what the Harbor agents run for these two: the caps agree.
+    panel = {spec.model: spec for spec in cfg.models.roles.panel}
+    assert len(panel) == 2 and all(panel[spec.model] == spec for spec in bench if spec.model in panel)
     assert all(spec.price_per_mtok.input and spec.price_per_mtok.output for spec in bench)
     assert run.eval_agents(cfg) == bench
     # Everything but the bench role is the default roster.
@@ -236,5 +247,5 @@ def test_the_effort_sweep_rosters_take_the_level_from_the_command_line() -> None
     (sol,) = compose_config(
         "+experiment=eval", "models=bench_oai_sol", "eval.agents=[bench]", "models.roles.bench.0.effort=low"
     ).models.roles.bench
-    assert (sol.provider, sol.model, sol.effort, sol.max_tokens) == ("openai", "gpt-6.2-sol", "low", 32000)
+    assert (sol.provider, sol.model, sol.effort, sol.max_tokens) == ("openai", "gpt-6.2-sol", "low", 128000)
     assert "gpt-6.2-sol" not in by_model  # its `high` level is a run of its own, not a reuse

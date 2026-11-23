@@ -12,6 +12,6 @@ defaults:
 
 roles:
   bench:
-    - {provider: openai, model: gpt-6.2-astra, effort: high, max_tokens: 32000, price_per_mtok: {input: 8.0, output: 40.0}}
-    - {provider: openai, model: gpt-6.1-terra, effort: high, max_tokens: 32000, price_per_mtok: {input: 1.0, output: 5.0}}
-    - {provider: openai, model: gpt-6-luna, effort: high, max_tokens: 32000, price_per_mtok: {input: 0.1, output: 0.5}}
+    - {provider: openai, model: gpt-6.2-astra, effort: high, max_tokens: 128000, price_per_mtok: {input: 8.0, output: 40.0}}
+    - {provider: openai, model: gpt-6.1-terra, effort: high, max_tokens: 128000, price_per_mtok: {input: 1.0, output: 5.0}}
+    - {provider: openai, model: gpt-6-luna, effort: high, max_tokens: 128000, price_per_mtok: {input: 0.1, output: 0.5}}

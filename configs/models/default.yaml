@@ -5,14 +5,14 @@ sonnet: &sonnet
   provider: anthropic
   model: claude-sonnet-5-5
   effort: high
-  max_tokens: 32000
+  max_tokens: 128000            # thinking included; 32000 before 2026-11-22
   price_per_mtok: {input: 2.0, output: 10.0}
 
 gpt: &gpt
   provider: openai
   model: gpt-6.1-sol            # confirmed present in the account's model list (2026-11-16)
   effort: high
-  max_tokens: 32000
+  max_tokens: 128000            # thinking included; 32000 before 2026-11-22
   price_per_mtok: {input: 2.0, output: 10.0}    # developers.openai.com/api/docs/models/gpt-6.1-sol (2026-11-16)
 
 roles:

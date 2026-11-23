@@ -10,4 +10,4 @@ defaults:
 
 roles:
   bench:
-    - {provider: openai, model: gpt-6.2-sol, effort: high, max_tokens: 32000, price_per_mtok: {input: 2.0, output: 10.0}}
+    - {provider: openai, model: gpt-6.2-sol, effort: high, max_tokens: 128000, price_per_mtok: {input: 2.0, output: 10.0}}
