@@ -1,0 +1,41 @@
+# Harbor job config written by `python -m p2c_task_re.harbor_job` (docs/harbor_native.md).
+#   uv run harbor run -c configs/harbor/m1_defs_qwen_local_low_k16.yaml -y
+job_name: m1-defs-qwen-local-low-k16
+jobs_dir: jobs
+n_attempts: 16
+n_concurrent_trials: 48
+retry:
+  max_retries: 2
+  include_exceptions:
+  - ApiError
+  - RewardFileNotFoundError
+  wait_multiplier: 2.0
+  min_wait_sec: 5.0
+  max_wait_sec: 60.0
+override_error_policy:
+  ApiError:
+    should_grade: false
+  RewardFileNotFoundError:
+    should_retry: true
+  SolverTimeLimit:
+    should_retry: false
+    should_grade: false
+    has_valid_reward: false
+environment:
+  import_path: p2c_task_re.harbor_env:LocalEnvironment
+  kwargs:
+    max_graders: 4         # added by hand: 3 effort jobs run at once, 12 graders in all (as in
+                           # p2c-exp-simulation-harness-v1), so the judge's load stays bounded
+verifier:
+  env:                     # added by hand: one of the three votes at a time
+    REWARDKIT_MAX_CONCURRENT_LLM: '1'
+agents:
+- name: p2c-single-shot
+  import_path: p2c_task_re.harbor_agent:SingleShotAgent
+  model_name: vllm/Qwen/Qwen3.8-27B
+  kwargs:
+    reasoning_effort: low
+    timeout_sec: 12467
+  override_timeout_sec: 12767
+datasets:
+- path: outputs/datasets/m1_bench_defs_rewardkit
