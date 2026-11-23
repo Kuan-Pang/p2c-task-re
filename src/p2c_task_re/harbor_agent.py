@@ -9,14 +9,24 @@ retries raises Harbor's `ApiError`, which `harbor run -r N` retries and which ot
 without a valid reward.
 
 Model: `-m` takes Harbor's LiteLLM-style names, `<provider>/<model id>` with the provider one of
-`anthropic`, `openai`, `gemini` (Google) or `openrouter`, e.g. `anthropic/claude-opus-5`,
-`gemini/gemini-4-neon`, `openrouter/qwen/qwen4-max`. A bare model id works too when a roster lists it or
-its name starts `claude-` / `gpt-` / `o<digit>`. The rosters are configs/models/default.yaml (its `panel`
-entry first) and the `roles.bench` list of every configs/models/bench*.yaml: when one lists the model, that
-entry's provider, effort, max_tokens and price are used; otherwise the RoleSpec defaults with no price. The
-roster files must exist (run from the source checkout), so a run never silently records no cost.
-`--effort LEVEL` (the same as `--ak reasoning_effort=LEVEL`) overrides the effort, `--ak max_tokens=N` the
-output cap.
+`anthropic`, `openai`, `gemini` (Google), `openrouter` or `vllm` (a server of ours, llm_servers/), e.g.
+`anthropic/claude-opus-5`, `gemini/gemini-4-neon`, `openrouter/qwen/qwen4-max`, `vllm/Qwen/Qwen3.8-27B`.
+A bare model id works too when a roster lists it or its name starts `claude-` / `gpt-` / `o<digit>`. The
+rosters are configs/models/default.yaml (its `panel` entry first) and the `roles.bench` list of every
+configs/models/bench*.yaml: when one lists the model, that entry's provider, effort, max_tokens and price are
+used; otherwise the RoleSpec defaults with no price. The roster files must exist (run from the source
+checkout), so a run never silently records no cost. `--effort LEVEL` (the same as
+`--ak reasoning_effort=LEVEL`) overrides the effort, `--ak max_tokens=N` the output cap.
+
+`--ak timeout_sec=S` bounds the model call: past S seconds it is given up, its connection closed (which ends
+the request on a vLLM server too), and the trial raises `SolverTimeLimit`. harbor_job sets it, with Harbor's
+own timeout a little longer, for a model of the `vllm` provider, and only then writes the error policy that
+leaves a `SolverTimeLimit` ungraded and unretried; given by hand to another job, it is graded as a zero, and
+the task's own timeout still applies. Unset, the call is unbounded, as it always was. The calls run on a pool
+of the agent's own (`SOLVER_THREADS` plus `SPARE_THREADS`), so that more trials than asyncio's default pool
+holds (32 threads on most hosts) are in flight at once. harbor_job allows `SOLVER_THREADS` trials at once;
+the spare threads stand in for calls that outlived a trial Harbor stopped (a call without `timeout_sec`
+keeps its thread until the provider answers).
 
 The agent context (result.json `agent_result`) records the tokens, the cost, the usage per answering model,
 and as metadata the record the in-process runner writes as solver.json: the model that answered, refusal,
@@ -32,6 +42,8 @@ shows on a trial's page.
 from __future__ import annotations
 
 import asyncio
+import functools
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, cast
@@ -49,11 +61,13 @@ from pydantic import Field
 from p2c_task_re import __version__, llm
 from p2c_task_re.evaluate import SOLVER_ROLE
 from p2c_task_re.grading.grade import provider_of
-from p2c_task_re.llm import Completion, Effort, Provider, RoleSpec
+from p2c_task_re.llm import Completion, Provider, RoleSpec, SolverEffort
 
 __all__ = [
+    "SOLVER_THREADS",
     "SingleShotAgent",
     "SingleShotOptions",
+    "SolverTimeLimit",
     "harbor_name",
     "roster_specs",
     "solver_spec",
@@ -61,6 +75,11 @@ __all__ = [
 ]
 
 ANSWER_PATH = "/app/output/answer.json"  # where instruction.md promises the reply is saved
+# Every running trial holds one thread of this pool while its model call is out (harbor_job refuses an `-n`
+# above it). Threads are started as they are needed.
+SOLVER_THREADS = 256
+SPARE_THREADS = 32
+SOLVER_POOL = ThreadPoolExecutor(SOLVER_THREADS + SPARE_THREADS, thread_name_prefix="single-shot")
 ROSTERS = Path(__file__).resolve().parents[2] / "configs" / "models"
 ROSTER = ROSTERS / "default.yaml"
 # Harbor names a model `<LiteLLM provider>/<model id>`; these are the providers llm.complete can call.
@@ -70,17 +89,26 @@ PROVIDERS: dict[str, Provider] = {
     "gemini": "google",
     "google": "google",
     "openrouter": "openrouter",
+    "vllm": "vllm",
 }
+
+
+class SolverTimeLimit(RuntimeError):
+    """The model call did not end within `timeout_sec`: no answer, and not a zero (harbor_job's error policy
+    leaves the trial ungraded and unretried; a rerun would favour the rollouts that come out shorter)."""
 
 
 class SingleShotOptions(AgentOptions):
     """The `--ak` options of SingleShotAgent."""
 
-    reasoning_effort: Effort | None = Field(
+    reasoning_effort: SolverEffort | None = Field(
         default=None, description="Override the model's effort (default: the roster's, else high)."
     )
     max_tokens: int | None = Field(
         default=None, gt=0, description="Override the model's output cap (default: the roster's)."
+    )
+    timeout_sec: float | None = Field(
+        default=None, gt=0, description="Give the model call up after this long (default: no limit)."
     )
 
 
@@ -107,8 +135,12 @@ class SingleShotAgent(BaseAgent):
 
     async def run(self, instruction: str, environment: BaseEnvironment, context: AgentContext) -> None:
         asked = datetime.now(UTC)
+        bounded = {} if self.options.timeout_sec is None else {"timeout_s": self.options.timeout_sec}
+        call = functools.partial(llm.complete, self.spec, instruction, role=SOLVER_ROLE, **bounded)
         try:
-            completion = await asyncio.to_thread(llm.complete, self.spec, instruction, role=SOLVER_ROLE)
+            completion = await asyncio.get_running_loop().run_in_executor(SOLVER_POOL, call)
+        except llm.LLMTimeout as exc:
+            raise SolverTimeLimit(str(exc)) from exc
         except llm.LLMError as exc:
             raise ApiError(str(exc)) from exc
         record_completion(context, completion)
@@ -189,7 +221,7 @@ def trajectory_of(
 
 
 def solver_spec(
-    model_name: str | None, effort: Effort | None = None, max_tokens: int | None = None
+    model_name: str | None, effort: SolverEffort | None = None, max_tokens: int | None = None
 ) -> RoleSpec:
     """The RoleSpec for Harbor's `-m`: a roster's entry for that model, else one from the name alone."""
     if not model_name:
@@ -224,9 +256,11 @@ def solver_spec(
                 f"cannot tell which provider serves {model_name!r}: name it <provider>/<model> with the "
                 f"provider one of {', '.join(PROVIDERS)}, or list it in a roster under {ROSTERS}"
             )
-        spec = RoleSpec(provider=cast(Provider, named), model=model)
+        spec = RoleSpec.model_construct(provider=cast(Provider, named), model=model)
     given = {"effort": effort, "max_tokens": max_tokens}
-    return spec.model_copy(update={key: value for key, value in given.items() if value})
+    # Validated as a whole, so that an effort the provider does not take (`RoleSpec`) is refused here, when
+    # the agent is made, and not by the provider on every call.
+    return RoleSpec.model_validate(spec.model_dump() | {key: value for key, value in given.items() if value})
 
 
 def harbor_name(spec: RoleSpec) -> str:

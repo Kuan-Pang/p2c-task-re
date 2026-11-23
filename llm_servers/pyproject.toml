@@ -1,0 +1,48 @@
+[project]
+name = "p2c-llm-servers"
+version = "0.1.0"
+description = "Local vLLM inference servers on Slurm for the p2c benchmarks."
+readme = "README.md"
+authors = [
+    { name = "Kuan Pang", email = "kuanpang@stanford.edu" }
+]
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "httpx>=0.28",
+    "openai>=2.0",
+    "pydantic>=2.9",
+    "pyyaml>=6",
+]
+
+[project.optional-dependencies]
+# The server itself: 8.7 GB installed, needed on the GPU node only.
+vllm = ["vllm==0.34.0"]
+# Downloading weights.
+hub = ["huggingface-hub>=1.0"]
+
+[project.scripts]
+llm-server = "p2c_llm_servers.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "ruff>=0.8",
+]
+
+[build-system]
+requires = ["uv_build>=0.8.22,<0.9.0"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "live: talks to a running server (deselected by default; run with -m live)",
+]
+addopts = "-m 'not live'"
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]

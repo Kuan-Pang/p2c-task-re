@@ -1,0 +1,17 @@
+# Benchmark solvers served by vLLM servers of our own (llm_servers/), through the `vllm` provider. The default
+# roster plus `roles.bench`, like bench.yaml, and read by the Harbor agents beside it (harbor_agent.roster_specs).
+#   llm_servers/.venv/bin/llm-server submit qwen3.8-27b && llm_servers/.venv/bin/llm-server wait
+#   eval "$(llm_servers/.venv/bin/llm-server env)"      # P2C_VLLM_BASE_URL and P2C_VLLM_API_KEY
+#   uv run python -m p2c_task_re.harbor_job <out.yaml> --roster configs/models/bench_local.yaml --effort low ...
+# The model id is the server's served name (llm_servers/configs/*.yaml), which is not OpenRouter's id for the
+# same weights (qwen/qwen3.8-27b, bench.yaml): the two are separate solvers and Harbor groups them apart.
+# Effort xhigh is Qwen3.8's own default; it also takes low, medium and none (thinking off), and refuses high
+# and max (llm.VLLM_EFFORTS). The output cap is 128,000 tokens like bench.yaml's; prompt and reply together
+# must fit the server's 262,144-token context. Price 0: the server costs no API money (it holds 2 A100s).
+defaults:
+  - default
+  - _self_
+
+roles:
+  bench:
+    - {provider: vllm, model: Qwen/Qwen3.8-27B, effort: xhigh, max_tokens: 128000, price_per_mtok: {input: 0.0, output: 0.0}}

@@ -126,7 +126,7 @@ from p2c_task_re.atlas.tools import Toolbox, open_toolbox
 from p2c_task_re.atlas.view import TaskRef
 from p2c_task_re.harbor_agent import ANSWER_PATH, solver_spec
 from p2c_task_re.ledger import Ledger
-from p2c_task_re.llm import Effort, RoleSpec, ToolSpec
+from p2c_task_re.llm import RoleSpec, SolverEffort, ToolSpec
 
 __all__ = [
     "AtlasAgent",
@@ -170,7 +170,7 @@ class AtlasTimeLimit(RuntimeError):
 class AtlasOptions(AgentOptions):
     """The `kwargs` of AtlasAgent."""
 
-    reasoning_effort: Effort | None = Field(
+    reasoning_effort: SolverEffort | None = Field(
         default=None, description="Override the model's effort (default: the roster's, else high)."
     )
     max_tokens: int | None = Field(

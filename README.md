@@ -232,6 +232,7 @@ scripts/              harbor.sbatch (one Harbor shard), probe_refusals.py (the M
                       (variants of a dataset with a cut-down Background), premise_ablation.py and
                       variant_summary.py (runs of such variants side by side)
   results_page/       the benchmark results page: build_*.py and template.html (see below)
+llm_servers/          local vLLM servers on Slurm (a uv project of its own; see its README)
 outputs/              run folders (gitignored)
 ```
 
@@ -240,6 +241,8 @@ outputs/              run folders (gitignored)
 ```bash
 uv run pytest -q                                   # offline: no API key, no /lfs, no network
 uv run ruff check src tests scripts
+
+(cd llm_servers && uv run --no-sync pytest -q)     # the servers' own offline tests, after its setup
 
 source ~/.api_keys && uv run pytest -m live tests/live/test_llm_live.py -q -s        # both providers, < $0.05
 source ~/.api_keys && uv run pytest -m live tests/live/test_judge_live.py -q -s      # the real judges on F2

@@ -1,8 +1,9 @@
 """Provider calls for every LLM role: Anthropic Messages and OpenAI Responses (PLAN §3 roster, §10 `llm.py`).
 
 `complete()` is the one entry point. It sends no temperature or top_p (Sonnet 5.5 rejects non-default
-sampling, so repeated samples are repeated calls), requests JSON through each provider's structured-output
-mode when a schema is given, reports refusals instead of retrying them, and records every call in the ledger.
+sampling, so repeated samples are repeated calls) except at the `vllm` provider's effort "none" (below),
+requests JSON through each provider's structured-output mode when a schema is given, reports refusals
+instead of retrying them, and records every call in the ledger.
 Transient errors (429, 5xx, connection) are retried by the SDK clients themselves (`MAX_RETRIES`), which
 covers a request until its reply starts. A streamed Anthropic reply that breaks after that is no SDK's to
 retry: with tools in the request it is asked for again here (`STREAM_RETRIES`), without them the call fails
@@ -10,9 +11,25 @@ as it always did. A call given `timeout_s` ends inside that time or raises `LLMT
 are off for it and `_send` does them, inside the time left, each attempt on a thread of its own that the
 caller stops waiting for when the time is up (`_in_time`).
 
-Two more providers serve benchmark solvers only (`models.roles.bench`), both through the OpenAI SDK's Chat
-Completions client pointed at the provider's own endpoint (`CHAT_ENDPOINTS`): `google` is Google's
-OpenAI-compatible Gemini API, `openrouter` is OpenRouter. Neither is a judge or a pipeline role.
+Three more providers serve benchmark solvers only (`models.roles.bench`), all through the OpenAI SDK's Chat
+Completions client (`CHAT_PROVIDERS`). `google` is Google's OpenAI-compatible Gemini API and `openrouter` is
+OpenRouter, each at its own endpoint (`CHAT_ENDPOINTS`). `vllm` is a vLLM server of our own (llm_servers/),
+found through the environment (`LOCAL_ENDPOINTS`). None of them is a judge or a pipeline role.
+
+The `vllm` provider differs from the other two in six ways:
+- Its effort levels are the served model's chat template's (`VLLM_EFFORTS`, Qwen3.8's). "none" turns thinking
+  off and sends the model card's non-thinking sampling (`VLLM_NO_THINKING_SAMPLING`). This is the one place
+  this module sends sampling parameters; with thinking on, the server applies the model's own defaults.
+- A request waits up to `VLLM_TIMEOUT_S` for its reply, because a long reply arrives only once it is done.
+- An empty reply is the model's answer and not a failed call: the server is ours, so no flaky host is
+  behind it, and asking again would resample a rollout that came out badly.
+- The reasoning the server returns goes back with the assistant turn of a tool loop (`CHAT_ECHO_FIELDS`), so
+  the template can keep the earlier thinking in the prompt.
+- A tool-free turn (`tool_choice="none"`) sends no tools. Qwen3.8's template has no `tool_choice` and would
+  still tell the model how to call them, and the server's tool parser deletes a call written on such a turn
+  from the reply, leaving it empty. The history's calls and results render without the tools.
+- A request the server stopped (`finish_reason` "abort": it was shut down, or preempted, mid-reply) is a
+  failed call, not an answer.
 
 Tool calling (the atlas harness) is the same entry point with `tools=[ToolSpec, ...]`. The reply's calls come
 back as `Completion.tool_calls`; a loop keeps one history list and never looks at the provider:
@@ -47,12 +64,14 @@ from typing import Literal
 import anthropic
 import httpx2  # the HTTP library both SDKs are built on here: its Timeout, and the errors of a broken stream
 import openai
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from p2c_task_re.ledger import CallRecord, Ledger
 
-Provider = Literal["anthropic", "openai", "google", "openrouter"]
+Provider = Literal["anthropic", "openai", "google", "openrouter", "vllm"]
 Effort = Literal["low", "medium", "high", "xhigh", "max"]
+# A role's effort (`RoleSpec`): the five, and "none" (thinking off), which only the `vllm` provider takes.
+SolverEffort = Literal["none", "low", "medium", "high", "xhigh", "max"]
 ToolChoice = Literal["auto", "none"]
 
 # The Chat Completions providers: base URL and the environment variable that holds the key.
@@ -60,6 +79,20 @@ CHAT_ENDPOINTS: dict[str, tuple[str, str]] = {
     "google": ("https://generativelanguage.googleapis.com/v1beta/openai/", "GEMINI_API_KEY"),
     "openrouter": ("https://openrouter.ai/api/v1", "OPENROUTER_API_KEY"),
 }
+# A vLLM server of ours (llm_servers/): the environment variables that hold its base URL and its key, which
+# `llm-server env` prints. They are read when the provider's client is first made, once per process.
+LOCAL_ENDPOINTS: dict[str, tuple[str, str]] = {"vllm": ("P2C_VLLM_BASE_URL", "P2C_VLLM_API_KEY")}
+CHAT_PROVIDERS = frozenset({*CHAT_ENDPOINTS, *LOCAL_ENDPOINTS})
+# The levels the `vllm` provider takes. These are Qwen3.8's chat template's: it thinks at low, medium or
+# xhigh (its default) and refuses any other level. "none" turns thinking off (`enable_thinking: false`).
+VLLM_EFFORTS = frozenset({"none", "low", "medium", "xhigh"})
+# Qwen3.8's model card: the sampling for non-thinking mode (top_k 20, as in thinking mode, comes from the
+# model's generation_config.json, which the server applies). Thinking mode's sampling is all from there.
+VLLM_NO_THINKING_SAMPLING = {"temperature": 0.7, "top_p": 0.8, "presence_penalty": 1.5}
+# How long a `vllm` request waits for its reply. A reply that is not streamed arrives whole at the end:
+# 128,000 tokens take 1.5 hours at 23 tokens a second (128 requests at once on 2 A100s). A request queued
+# behind the server's `max-num-seqs` waits longer still.
+VLLM_TIMEOUT_S = 6 * 3600.0
 # Our five effort levels as each Chat Completions provider spells them. Gemini's compatibility layer takes
 # `reasoning_effort` up to "high"; OpenRouter's `reasoning.effort` goes up to "xhigh".
 CHAT_EFFORT: dict[str, dict[str, str]] = {
@@ -88,6 +121,7 @@ CUT_OFF_STOP_REASONS = frozenset(
 CHAT_ECHO_FIELDS: dict[str, tuple[str, ...]] = {
     "google": ("extra_content",),
     "openrouter": ("reasoning_details",),
+    "vllm": ("reasoning",),  # vLLM's reasoning parser puts the thinking here; the template reads it back
 }
 # Anthropic with tools: how often a paused turn is resumed, and how often a request is sent again after
 # the SDK could not read the tool input the model wrote.
@@ -145,9 +179,20 @@ class RoleSpec(BaseModel):
 
     provider: Provider
     model: str
-    effort: Effort = "high"
+    effort: SolverEffort = "high"
     max_tokens: int = 32000
     price_per_mtok: Price = Price()
+
+    @model_validator(mode="after")
+    def _effort_is_one_the_provider_takes(self) -> "RoleSpec":
+        if self.provider == "vllm" and self.effort not in VLLM_EFFORTS:
+            raise ValueError(
+                f"the vllm provider takes effort {', '.join(sorted(VLLM_EFFORTS))}, not {self.effort!r} "
+                "(Qwen3.8's chat template refuses any other level)"
+            )
+        if self.provider != "vllm" and self.effort == "none":
+            raise ValueError(f"effort 'none' is the vllm provider's only, not {self.provider}'s")
+        return self
 
 
 class ToolSpec(BaseModel):
@@ -297,6 +342,16 @@ def get_client(provider: Provider) -> anthropic.Anthropic | openai.OpenAI:
         if not key:
             raise RuntimeError(f"{key_env} is not set, so the {provider} provider cannot be called")
         return openai.OpenAI(base_url=base_url, api_key=key, max_retries=MAX_RETRIES, timeout=TIMEOUT_S)
+    if provider in LOCAL_ENDPOINTS:
+        url_env, key_env = LOCAL_ENDPOINTS[provider]
+        base_url, key = os.environ.get(url_env), os.environ.get(key_env)
+        if not base_url or not key:
+            raise RuntimeError(
+                f"{url_env} and {key_env} must both be set to call the {provider} provider; "
+                "llm_servers/.venv/bin/llm-server env prints them for a running server"
+            )
+        timeout = httpx2.Timeout(VLLM_TIMEOUT_S, connect=CONNECT_TIMEOUT_S)
+        return openai.OpenAI(base_url=base_url, api_key=key, max_retries=MAX_RETRIES, timeout=timeout)
     return openai.OpenAI(max_retries=MAX_RETRIES, timeout=TIMEOUT_S)
 
 
@@ -348,7 +403,8 @@ def complete(
 
     `tools` are the tools the model may call (None or empty: none, and the request is what it always was);
     the calls it asks for are `Completion.tool_calls`. `tool_choice="none"` keeps the tools in the request,
-    which a history that holds tool calls needs, and tells the provider not to call any.
+    which a history that holds tool calls needs, and tells the provider not to call any; the `vllm` provider
+    instead sends no tools then (module docstring).
 
     `timeout_s` is the wall time the whole call may take: every attempt, the pauses between retries, and on
     Anthropic the resumes of a paused turn and the request sent again after unreadable tool input. When it
@@ -381,7 +437,7 @@ def complete(
             completion = _complete_anthropic(
                 spec, messages, system, schema, allow_fallback, tools, tool_choice, deadline
             )
-        elif spec.provider in CHAT_ENDPOINTS:
+        elif spec.provider in CHAT_PROVIDERS:
             completion = _complete_chat(spec, messages, system, schema, tools, tool_choice, deadline)
         else:
             completion = _complete_openai(spec, messages, system, schema, tools, tool_choice, deadline)
@@ -1029,23 +1085,31 @@ def _complete_chat(
     tool_choice: ToolChoice = "auto",
     deadline: float | None = None,
 ) -> Completion:
-    """One Chat Completions call to a `CHAT_ENDPOINTS` provider (Gemini's compatibility API, OpenRouter)."""
+    """One Chat Completions call to a `CHAT_PROVIDERS` provider (Gemini's compatibility API, OpenRouter, a
+    vLLM server of ours)."""
     chat = [{"role": "user", "content": messages}] if isinstance(messages, str) else list(messages)
     if system is not None:
         chat = [{"role": "system", "content": system}, *chat]
-    effort = CHAT_EFFORT[spec.provider][spec.effort]
     kwargs: dict = {"model": spec.model, "messages": chat}
     if spec.provider == "google":
+        effort = CHAT_EFFORT[spec.provider][spec.effort]
         kwargs |= {"max_completion_tokens": spec.max_tokens, "reasoning_effort": effort}
-    else:  # OpenRouter's own request fields ride in the body; `usage.include` returns the billed cost
+    elif spec.provider == "openrouter":
+        # OpenRouter's own request fields ride in the body; `usage.include` returns the billed cost.
+        effort = CHAT_EFFORT[spec.provider][spec.effort]
         kwargs["max_tokens"] = spec.max_tokens
         kwargs["extra_body"] = {"reasoning": {"effort": effort}, "usage": {"include": True}}
         if hosts := OPENROUTER_HOSTS.get(spec.model):
             kwargs["extra_body"]["provider"] = {"order": hosts, "allow_fallbacks": False}
+    elif spec.effort == "none":  # vllm, thinking off: the template's switch and the model card's sampling
+        kwargs |= {"max_tokens": spec.max_tokens, **VLLM_NO_THINKING_SAMPLING}
+        kwargs["extra_body"] = {"chat_template_kwargs": {"enable_thinking": False}}
+    else:  # vllm: the server hands `reasoning_effort` to the chat template
+        kwargs |= {"max_tokens": spec.max_tokens, "reasoning_effort": spec.effort}
     if schema is not None:
         json_schema = {"name": "answer", "schema": schema, "strict": True}
         kwargs["response_format"] = {"type": "json_schema", "json_schema": json_schema}
-    if tools:
+    if tools and not (spec.provider == "vllm" and tool_choice == "none"):
         kwargs["tools"] = [
             {
                 "type": "function",
@@ -1074,12 +1138,15 @@ def _complete_chat(
     failure = failure or getattr(choice, "error", None)
     if failure or choice.finish_reason == "error":
         raise RuntimeError(f"generation failed upstream: {failure or 'finish_reason error'}")
+    if spec.provider == "vllm" and choice.finish_reason == "abort":  # the server's shutdown ended it
+        raise RuntimeError("the server stopped the request before it was done (finish_reason abort)")
     declined = getattr(choice.message, "refusal", None)
     refusal = bool(declined) or choice.finish_reason == "content_filter"
     text = choice.message.content or declined or ""
     calls, turn = _chat_tool_calls(spec, choice)
-    if not text and not calls and choice.finish_reason not in EMPTY_IS_AN_ANSWER:
-        # Nothing came back and nothing says why (a cold or scaling host does this): worth another try.
+    if not text and not calls and choice.finish_reason not in EMPTY_IS_AN_ANSWER and spec.provider != "vllm":
+        # Nothing came back and nothing says why (a cold or scaling host does this): worth another try. From
+        # a server of ours it is what the model wrote (all of it thinking, say): its answer, as it stands.
         raise RuntimeError(f"empty reply with finish_reason {choice.finish_reason!r}")
 
     usage = response.usage
@@ -1178,7 +1245,7 @@ def tool_results(
             for call, text in results
         ]
         return [{"role": "user", "content": blocks}]
-    if spec.provider in CHAT_ENDPOINTS:
+    if spec.provider in CHAT_PROVIDERS:
         return [{"role": "tool", "tool_call_id": call.id, "content": text} for call, text in results]
     return [{"type": "function_call_output", "call_id": call.id, "output": text} for call, text in results]
 

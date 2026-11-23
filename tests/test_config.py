@@ -157,7 +157,7 @@ def test_a_list_role_and_a_single_field_are_overridden_too() -> None:
 
 def test_a_role_is_a_rolespec() -> None:
     message = problems("models.roles.critic.provider=mistral", "models.roles.judge.effort=extreme")
-    providers = "'anthropic', 'openai', 'google' or 'openrouter'"
+    providers = "'anthropic', 'openai', 'google', 'openrouter' or 'vllm'"
     assert f"models.roles.critic.provider: Input should be {providers}" in message
     assert "models.roles.judge.effort:" in message
 

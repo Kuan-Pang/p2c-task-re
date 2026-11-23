@@ -44,6 +44,14 @@ until it ends, its time runs while it waits for one, and a model call that outli
 thread. `-n` above `max_atlas_trials()` (the pool less `SPARE_THREADS`) is therefore refused for an atlas job.
 `harbor run -n` given beside `-c` is not checked.
 
+A model of the `vllm` provider (a server of ours, configs/models/bench_local.yaml) answers slower than an API
+and alone on its GPUs, so its single-shot entry also gets a time limit sized from its output cap:
+`local_time_limit()`, the cap at `LOCAL_TOKENS_PER_SEC` plus `LOCAL_QUEUE_SEC`, written as the agent's
+`timeout_sec` and, `ATLAS_TIMEOUT_MARGIN_SEC` longer, as Harbor's `override_timeout_sec`. A call that runs
+past it ends the trial with `SolverTimeLimit`, which is not retried, not graded and has no valid reward, and
+closes its connection, which ends the request on the server. `-n` above `harbor_agent.SOLVER_THREADS` is
+refused for a single-shot job.
+
 `--max-tokens N` runs every model with that output cap instead of its roster's, so that a run can be compared
 with one made under another cap. It is written into the job, and one above a model's roster cap is refused.
 
@@ -63,9 +71,9 @@ import yaml
 from omegaconf import OmegaConf
 
 from p2c_task_re.atlas.config import AtlasProfile, load_profile, resolve_profile
-from p2c_task_re.harbor_agent import SingleShotAgent, harbor_name, solver_spec
+from p2c_task_re.harbor_agent import SOLVER_THREADS, SingleShotAgent, harbor_name, solver_spec
 from p2c_task_re.harbor_atlas_agent import EPISODE_THREADS, AtlasAgent
-from p2c_task_re.llm import Effort, RoleSpec
+from p2c_task_re.llm import RoleSpec, SolverEffort
 
 AGENT = "p2c_task_re.harbor_agent:SingleShotAgent"
 AGENT_NAME = SingleShotAgent.name()  # what Harbor's viewer lists the agent as
@@ -78,11 +86,16 @@ ATLAS_TIMEOUT_MARGIN_SEC = 300
 # Threads of the episode pool an atlas job leaves free, to stand in for threads held by model calls that
 # outlived their trial (a trial that was given up, or that Harbor cancelled).
 SPARE_THREADS = 32
+# A `vllm` model's time limit (`local_time_limit`): its output cap at this rate, plus this long in its queue.
+# The rate is a margin below the slowest rate llm_servers/README.md gives for the 27B server: 15 tokens/s, an
+# estimate for 128 long requests at once (23 is the slowest it measured).
+LOCAL_TOKENS_PER_SEC = 12.0
+LOCAL_QUEUE_SEC = 1800.0
 # The policy for a trial that ended without an answer and must not count as a zero: left out of the scores.
 NOT_A_SCORE = {"should_retry": False, "should_grade": False, "has_valid_reward": False}
 ENVIRONMENT = "p2c_task_re.harbor_env:LocalEnvironment"
 CONTROLS = ("oracle", "nop")
-EFFORTS: tuple[Effort, ...] = ("low", "medium", "high", "xhigh", "max")
+EFFORTS: tuple[SolverEffort, ...] = ("none", "low", "medium", "high", "xhigh", "max")
 
 
 def roster(path: Path | str) -> list[RoleSpec]:
@@ -95,6 +108,11 @@ def roster(path: Path | str) -> list[RoleSpec]:
     if not isinstance(entries, list):
         raise ValueError(f"{path}: roles.bench is not a list")
     return [RoleSpec.model_validate(entry) for entry in entries]
+
+
+def local_time_limit(max_tokens: int) -> float:
+    """Seconds a single-shot call of a `vllm` model with this output cap may take (module docstring)."""
+    return round(max_tokens / LOCAL_TOKENS_PER_SEC + LOCAL_QUEUE_SEC)
 
 
 def unique(specs: Sequence[RoleSpec]) -> list[RoleSpec]:
@@ -118,7 +136,7 @@ def job_config(
     job_name: str,
     n_concurrent: int = 8,
     n_attempts: int = 1,
-    effort: Effort | None = None,
+    effort: SolverEffort | None = None,
     controls: Sequence[str] = (),
     jobs_dir: str = "jobs",
     atlas: AtlasProfile | None = None,
@@ -147,17 +165,23 @@ def job_config(
                 f"deadline); use -n {most} or less"
             )
         atlas = resolve_profile(atlas)
+    elif specs and n_concurrent > SOLVER_THREADS:
+        raise ValueError(
+            f"-n {n_concurrent} is more single-shot trials at once than the agent's pool is sized for "
+            f"({SOLVER_THREADS}, one per trial, besides its spare threads); use -n {SOLVER_THREADS} or less"
+        )
     agents: list[dict] = []
     for spec in unique(specs):
         # The job carries the model's name and effort (and a cap given for the whole job); the agent reads the
         # rest from its own rosters (harbor_agent.roster_specs), so one that disagrees would be ignored.
-        resolved = solver_spec(harbor_name(spec))
+        resolved = solver_spec(harbor_name(spec), spec.effort)
         if resolved.model_copy(update={"effort": spec.effort}) != spec:
             raise ValueError(
                 f"{spec.model}: this roster entry ({spec.model_dump()}) differs from what the agent will run "
                 f"({resolved.model_dump()}): the agent reads provider, output cap and price from "
                 "configs/models/default.yaml and bench*.yaml, so change the entry there"
             )
+        solver_spec(harbor_name(spec), effort or spec.effort)  # refuses an effort the provider does not take
         entry = {
             "name": AGENT_NAME,
             "import_path": AGENT,
@@ -178,6 +202,10 @@ def job_config(
                 "override_timeout_sec": atlas.budgets.deadline_sec + ATLAS_TIMEOUT_MARGIN_SEC,
             }
             entry["kwargs"] = entry["kwargs"] | {"atlas": atlas.model_dump(mode="json")}
+        elif spec.provider == "vllm":
+            limit = local_time_limit(max_tokens or spec.max_tokens)
+            entry["kwargs"]["timeout_sec"] = limit
+            entry["override_timeout_sec"] = limit + ATLAS_TIMEOUT_MARGIN_SEC
         agents.append(entry)
     agents += [{"name": control} for control in controls]
     error_policy = {
@@ -190,6 +218,8 @@ def job_config(
         # own timeout does).
         error_policy["AtlasHarnessError"] = dict(NOT_A_SCORE)
         error_policy["AtlasTimeLimit"] = dict(NOT_A_SCORE)
+    elif any("timeout_sec" in agent.get("kwargs", {}) for agent in agents):
+        error_policy["SolverTimeLimit"] = dict(NOT_A_SCORE)  # a local model's call ran past its limit
     return {
         "job_name": job_name,
         "jobs_dir": jobs_dir,

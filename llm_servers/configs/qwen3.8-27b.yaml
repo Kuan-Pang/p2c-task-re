@@ -1,0 +1,33 @@
+# Qwen3.8-27B, 16-bit weights as released, on two A100 80GB (one node), QOS il.
+#   .venv/bin/llm-server submit configs/qwen3.8-27b.yaml
+# Settings follow the model card and vLLM's recipe for the model; README.md says what was measured.
+name: qwen3.8-27b
+model:
+  repo: Qwen/Qwen3.8-27B
+  revision: 37561816e66b5b9153b1b64c10968c18c1e6f4a0    # main on 2026-11-22
+  path: /dfs/ssd/project/uce-brain/llm_weights/Qwen/Qwen3.8-27B
+  served_name: Qwen/Qwen3.8-27B
+slurm:
+  partition: il
+  account: infolab
+  qos: il
+  gpu_type: a100
+  gpus: 2
+  cpus: 16
+  mem: 128G
+  time: 1-00:00:00          # il allows up to 7-00:00:00; a shorter request starts sooner
+vllm:
+  args:
+    tensor-parallel-size: 2
+    dtype: bfloat16
+    max-model-len: 262144             # the model's native window, prompt and output together
+    max-num-seqs: 128                 # requests running at once; more wait in the queue
+    language-model-only: true         # no vision tower: text only, more memory for the KV cache
+    reasoning-parser: qwen3           # the text inside <think> comes back as `reasoning`, not `content`
+    enable-auto-tool-choice: true
+    tool-call-parser: qwen3_coder
+    generation-config: auto           # the model's own defaults: temperature 1.0, top_p 0.95, top_k 20
+    disable-uvicorn-access-log: true  # no line per request in vllm.log
+    # No speculative decoding. vLLM issue 68081 reports the model's MTP head slower with a small KV cache and
+    # faster (INT4, one A100 80GB) with a large one; it was not measured here.
+startup_timeout_s: 2400
