@@ -1,0 +1,19 @@
+# The p2c atlas, version 2, extended with the 400 papers of the question generator it lacked
+# (scripts/atlas_extend.py says how the files are made). Each of the four CSV files holds the atlas's own rows
+# first, byte for byte, then the added rows; cluster_labels and hgnc are the atlas's. The atlas itself
+# (configs/atlas/sources/p2c_v2.yaml) is unchanged.
+#
+#   uv run python -m p2c_task_re.atlas.build --sources configs/atlas/sources/p2c_v2_ext.yaml \
+#       --out outputs/atlas/p2c_v2_ext_r2
+name: p2c_v2_ext
+triplets: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/atlas_sources/p2c_v2_ext_r2/triplets.csv
+triplets_norm: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/atlas_sources/p2c_v2_ext_r2/triplets_norm.csv
+perturbagens_norm: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/atlas_sources/p2c_v2_ext_r2/perturbagens_norm.csv
+trajectories: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/atlas_sources/p2c_v2_ext_r2/trajectories.csv
+cluster_labels: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/atlas_sources/p2c_v2_ext_r2/cluster_labels.json
+hgnc: /lfs/ampere2/0/kuanpang/papers2cell/papers2cells/outputs/perturbation_data_eda/atlases/replogle2022/raw/hgnc/hgnc_complete_set.txt
+# The build fails when it does not reach these counts: the atlas's, plus what was added.
+expect:
+  records: 50051        # 44,523 + 5,528
+  experiments: 17139    # 14,994 + 2,145
+  papers: 3845          # 3,445 + 400

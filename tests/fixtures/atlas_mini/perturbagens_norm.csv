@@ -1,0 +1,71 @@
+row_id,name,kind,model_kind,action,perturbagen_key
+00000000-0000-4000-8000-000000000001:0,ZX-17,compound,compound,treatment,compound|zx17
+00000000-0000-4000-8000-000000000001:1,ZX-17,compound,compound,treatment,compound|zx17
+00000000-0000-4000-8000-000000000001:1,ZX17 mesylate,compound,compound,treatment,compound|zx17
+00000000-0000-4000-8000-000000000001:2,QR-5,compound,compound,treatment,compound|qr5
+00000000-0000-4000-8000-000000000001:4,GENEA,gene,gene,loss_of_function,gene|lof|GENEA
+00000000-0000-4000-8000-000000000001:5,GENEA,gene,gene,gain_of_function,gene|gof|GENEA
+00000000-0000-4000-8000-000000000001:6,QR-5,compound,compound,treatment,compound|qr5
+00000000-0000-4000-8000-000000000001:6,GENEA,gene,gene,loss_of_function,gene|lof|GENEA
+00000000-0000-4000-8000-000000000001:7,factor F9,biologic,biologic,treatment,biologic|factor f9
+00000000-0000-4000-8000-000000000001:8,heat pulse 41C,environmental,environmental,exposure,environmental|heat pulse 41c
+00000000-0000-4000-8000-000000000001:9,ZX-17,compound,compound,treatment,compound|zx17
+00000000-0000-4000-8000-000000000001:10,QR-5,compound,compound,treatment,compound|qr5
+00000000-0000-4000-8000-000000000001:11,ZX-17,compound,compound,treatment,compound|zx17
+00000000-0000-4000-8000-000000000001:11,QR-5,compound,compound,treatment,compound|qr5
+00000000-0000-4000-8000-000000000002:0,ZX-17,compound,compound,treatment,compound|zx17
+00000000-0000-4000-8000-000000000002:1,ZX-17,compound,compound,treatment,compound|zx17
+00000000-0000-4000-8000-000000000002:1,factor F9,biologic,biologic,treatment,biologic|factor f9
+00000000-0000-4000-8000-000000000002:2,Geneb,gene,gene,loss_of_function,gene|lof|GENEB
+00000000-0000-4000-8000-000000000002:3,Geneb,gene,gene,loss_of_function,gene|lof|GENEB
+00000000-0000-4000-8000-000000000002:4,QR-5,compound,compound,treatment,compound|qr5
+00000000-0000-4000-8000-000000000002:5,microbe K2,pathogen,pathogen,infection,pathogen|microbe k2
+00000000-0000-4000-8000-000000000002:6,factor F9,biologic,biologic,treatment,biologic|factor f9
+00000000-0000-4000-8000-000000000002:7,ligand L4-β,other,biologic,treatment,other|ligand l4-β
+00000000-0000-4000-8000-000000000002:8,factor F9,biologic,biologic,treatment,biologic|factor f9
+00000000-0000-4000-8000-000000000002:8,ligand L4-β,other,biologic,treatment,other|ligand l4-β
+00000000-0000-4000-8000-000000000003:0,microbe K2,pathogen,pathogen,infection,pathogen|microbe k2
+00000000-0000-4000-8000-000000000003:1,ligand L4-β,other,biologic,treatment,other|ligand l4-β
+00000000-0000-4000-8000-000000000003:2,omega syndrome model,disease_state,disease_state,other,disease_state|omega syndrome model
+00000000-0000-4000-8000-000000000003:2,ZX-17,compound,compound,treatment,compound|zx17
+00000000-0000-4000-8000-000000000003:3,factor F9,biologic,biologic,treatment,biologic|factor f9
+00000000-0000-4000-8000-000000000003:4,GENEC V12D,gene,gene,mutation,gene|mut|GENEC
+00000000-0000-4000-8000-000000000003:5,QR-5,compound,compound,treatment,compound|qr5
+00000000-0000-4000-8000-000000000003:6,GENEA,gene,gene,loss_of_function,gene|lof|GENEA
+00000000-0000-4000-8000-000000000003:7,heat pulse 41C,environmental,environmental,exposure,environmental|heat pulse 41c
+00000000-0000-4000-8000-000000000004:0,omega syndrome model,disease_state,disease_state,other,disease_state|omega syndrome model
+00000000-0000-4000-8000-000000000004:0,ZX-17,compound,compound,treatment,compound|zx17
+00000000-0000-4000-8000-000000000004:1,omega syndrome model,disease_state,disease_state,other,disease_state|omega syndrome model
+00000000-0000-4000-8000-000000000004:1,QR-5,compound,compound,treatment,compound|qr5
+00000000-0000-4000-8000-000000000004:2,omega syndrome model,disease_state,disease_state,other,disease_state|omega syndrome model
+00000000-0000-4000-8000-000000000004:2,high-sigma diet,diet,diet,exposure,diet|high-sigma diet
+00000000-0000-4000-8000-000000000004:3,omega syndrome model,disease_state,disease_state,other,disease_state|omega syndrome model
+00000000-0000-4000-8000-000000000004:4,ZX-17,compound,compound,treatment,compound|zx17
+00000000-0000-4000-8000-000000000004:5,Geneb,gene,gene,loss_of_function,gene|lof|GENEB
+00000000-0000-4000-8000-000000000004:6,ZX-17,compound,compound,treatment,compound|zx17
+00000000-0000-4000-8000-000000000004:6,Geneb,gene,gene,loss_of_function,gene|lof|GENEB
+00000000-0000-4000-8000-000000000005:0,heat pulse 41C,environmental,environmental,exposure,environmental|heat pulse 41c
+00000000-0000-4000-8000-000000000005:1,high-sigma diet,diet,diet,exposure,diet|high-sigma diet
+00000000-0000-4000-8000-000000000005:2,QR-5,compound,compound,treatment,compound|qr5
+00000000-0000-4000-8000-000000000005:3,ZX-17,compound,compound,treatment,compound|zx17
+00000000-0000-4000-8000-000000000005:4,GENEA,gene,gene,gain_of_function,gene|gof|GENEA
+00000000-0000-4000-8000-000000000005:5,factor F9,biologic,biologic,treatment,biologic|factor f9
+00000000-0000-4000-8000-000000000006:0,GENEA,gene,gene,loss_of_function,gene|lof|GENEA
+00000000-0000-4000-8000-000000000006:1,GENEA,gene,gene,loss_of_function,gene|lof|GENEA
+00000000-0000-4000-8000-000000000006:1,ZX-17,compound,compound,treatment,compound|zx17
+00000000-0000-4000-8000-000000000006:2,GENEC V12D,gene,gene,mutation,gene|mut|GENEC
+00000000-0000-4000-8000-000000000006:3,ZX-17,compound,compound,treatment,compound|zx17
+00000000-0000-4000-8000-000000000006:4,QR-5,compound,compound,treatment,compound|qr5
+00000000-0000-4000-8000-000000000006:5,factor F9,biologic,biologic,treatment,biologic|factor f9
+00000000-0000-4000-8000-000000000007:0,microbe K2,pathogen,pathogen,infection,pathogen|microbe k2
+00000000-0000-4000-8000-000000000007:1,microbe K2,pathogen,pathogen,infection,pathogen|microbe k2
+00000000-0000-4000-8000-000000000007:1,ZX-17,compound,compound,treatment,compound|zx17
+00000000-0000-4000-8000-000000000007:2,ligand L4-β,other,biologic,treatment,other|ligand l4-β
+00000000-0000-4000-8000-000000000007:3,heat pulse 41C,environmental,environmental,exposure,environmental|heat pulse 41c
+00000000-0000-4000-8000-000000000007:4,QR-5,compound,compound,treatment,compound|qr5
+00000000-0000-4000-8000-000000000008:0,ZX-17,compound,compound,treatment,compound|zx17
+00000000-0000-4000-8000-000000000008:1,ZX-17,compound,compound,treatment,compound|zx17
+00000000-0000-4000-8000-000000000008:2,QR-5,compound,compound,treatment,compound|qr5
+00000000-0000-4000-8000-000000000008:3,factor F9,biologic,biologic,treatment,biologic|factor f9
+00000000-0000-4000-8000-000000000008:4,Geneb,gene,gene,loss_of_function,gene|lof|GENEB
+00000000-0000-4000-8000-000000000008:5,omega syndrome model,disease_state,disease_state,other,disease_state|omega syndrome model

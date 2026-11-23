@@ -1,0 +1,78 @@
+{
+ "state": [
+  {
+   "cluster": 0,
+   "label": "Carcinoma lines",
+   "description": "ALPHA-1 and BETA-2 carcinoma lines and their xenografts",
+   "paper_dominated": false,
+   "confidence": "high"
+  },
+  {
+   "cluster": 1,
+   "label": "Fibroblasts, liver, organoids",
+   "description": "GAMMA-3 fibroblasts, model liver cells, zeta organoids",
+   "paper_dominated": false,
+   "confidence": "high"
+  },
+  {
+   "cluster": 2,
+   "label": "Immune cells and neurons",
+   "description": "delta T cells, epsilon macrophages, theta neurons",
+   "paper_dominated": false,
+   "confidence": "high"
+  }
+ ],
+ "pert": [
+  {
+   "cluster": 0,
+   "label": "Perturbation group 0",
+   "description": "synthetic perturbation cluster 0",
+   "paper_dominated": false,
+   "confidence": "high"
+  },
+  {
+   "cluster": 1,
+   "label": "Perturbation group 1",
+   "description": "synthetic perturbation cluster 1",
+   "paper_dominated": false,
+   "confidence": "high"
+  },
+  {
+   "cluster": 2,
+   "label": "Perturbation group 2",
+   "description": "synthetic perturbation cluster 2",
+   "paper_dominated": false,
+   "confidence": "high"
+  }
+ ],
+ "joint": [
+  {
+   "cluster": 0,
+   "label": "Joint group 0",
+   "description": "synthetic joint cluster 0",
+   "paper_dominated": false,
+   "confidence": "high"
+  },
+  {
+   "cluster": 1,
+   "label": "Joint group 1",
+   "description": "synthetic joint cluster 1",
+   "paper_dominated": false,
+   "confidence": "high"
+  },
+  {
+   "cluster": 2,
+   "label": "Joint group 2",
+   "description": "synthetic joint cluster 2",
+   "paper_dominated": false,
+   "confidence": "high"
+  },
+  {
+   "cluster": 3,
+   "label": "Joint group 3",
+   "description": "synthetic joint cluster 3",
+   "paper_dominated": false,
+   "confidence": "high"
+  }
+ ]
+}

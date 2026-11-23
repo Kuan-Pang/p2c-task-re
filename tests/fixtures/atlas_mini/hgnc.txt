@@ -1,0 +1,5 @@
+hgnc_id	symbol	name	locus_group	locus_type	status	location	alias_symbol	alias_name	prev_symbol	prev_name
+HGNC:90001	GENEA	kernel assembly protein 7	protein-coding gene	gene with protein product	Approved		"KRN7|p88"		OLDA1	tessera lattice binder
+HGNC:90002	GENEB	branch regulator B	protein-coding gene	gene with protein product	Approved		"BRX2|BRXG"	"quillon spindle organizer|nodal weave disorder"		
+HGNC:90003	GENEC	cascade kinase C	protein-coding gene	gene with protein product	Approved		"KRN7|p61"			
+HGNC:90004	UNUSED9	a gene no record names	protein-coding gene	gene with protein product	Approved		ZX-17	unused organizer	GENEA	

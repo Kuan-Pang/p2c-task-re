@@ -1,0 +1,700 @@
+# Harbor job config written by `python -m p2c_task_re.harbor_job` (docs/harbor_native.md).
+#   uv run harbor run -c configs/harbor/p2c_exp_simulation_harness_v1.yaml -y
+job_name: p2c-exp-simulation-harness-v1
+jobs_dir: jobs
+n_attempts: 1
+n_concurrent_trials: 64
+retry:
+  max_retries: 2
+  include_exceptions:
+  - ApiError
+  - RewardFileNotFoundError
+  wait_multiplier: 2.0
+  min_wait_sec: 5.0
+  max_wait_sec: 60.0
+override_error_policy:
+  ApiError:
+    should_grade: false
+  RewardFileNotFoundError:
+    should_retry: true
+  AtlasHarnessError:
+    should_retry: false
+    should_grade: false
+    has_valid_reward: false
+  AtlasTimeLimit:
+    should_retry: false
+    should_grade: false
+    has_valid_reward: false
+environment:
+  import_path: p2c_task_re.harbor_env:LocalEnvironment
+  kwargs:
+    max_graders: 12        # added by hand: the graders' memory and the judge's load stay bounded
+verifier:
+  env:                     # added by hand: one of the three votes at a time
+    REWARDKIT_MAX_CONCURRENT_LLM: '1'
+agents:
+- name: p2c-atlas
+  import_path: p2c_task_re.harbor_atlas_agent:AtlasAgent
+  model_name: anthropic/claude-opus-5-5
+  kwargs:
+    reasoning_effort: high
+    max_tokens: 32000
+    atlas:
+      name: poc-none
+      index: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/atlas/p2c_v2_r3
+      index_id: 3b37ecd4b396ea3e
+      leakage:
+        rules: []
+        blocklist_path: null
+        undated: keep
+        outcomes: revealable
+        end_state_experiments: show
+        hide_paper_identity: false
+        audit: true
+      actions:
+        enabled:
+        - resolve_entity
+        - search_evidence
+        - search_outcomes
+        - inspect_experiment
+        - compare_interventions
+        - find_related_experiments
+        - reveal_outcome
+        - record_hypothesis
+        reveal_requires_hypothesis: false
+      budgets:
+        max_actions: 20
+        max_reveals: 15
+        max_turns: 30
+        max_result_chars: 6000
+        max_total_tokens: 1200000
+        max_usd: 5.0
+        deadline_sec: 2400.0
+        final_answer_reserve_sec: 900.0
+  override_timeout_sec: 2700.0
+- name: p2c-atlas
+  import_path: p2c_task_re.harbor_atlas_agent:AtlasAgent
+  model_name: anthropic/claude-opus-5
+  kwargs:
+    reasoning_effort: high
+    max_tokens: 32000
+    atlas:
+      name: poc-none
+      index: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/atlas/p2c_v2_r3
+      index_id: 3b37ecd4b396ea3e
+      leakage:
+        rules: []
+        blocklist_path: null
+        undated: keep
+        outcomes: revealable
+        end_state_experiments: show
+        hide_paper_identity: false
+        audit: true
+      actions:
+        enabled:
+        - resolve_entity
+        - search_evidence
+        - search_outcomes
+        - inspect_experiment
+        - compare_interventions
+        - find_related_experiments
+        - reveal_outcome
+        - record_hypothesis
+        reveal_requires_hypothesis: false
+      budgets:
+        max_actions: 20
+        max_reveals: 15
+        max_turns: 30
+        max_result_chars: 6000
+        max_total_tokens: 1200000
+        max_usd: 5.0
+        deadline_sec: 2400.0
+        final_answer_reserve_sec: 900.0
+  override_timeout_sec: 2700.0
+- name: p2c-atlas
+  import_path: p2c_task_re.harbor_atlas_agent:AtlasAgent
+  model_name: anthropic/claude-sonnet-5-5
+  kwargs:
+    reasoning_effort: high
+    max_tokens: 32000
+    atlas:
+      name: poc-none
+      index: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/atlas/p2c_v2_r3
+      index_id: 3b37ecd4b396ea3e
+      leakage:
+        rules: []
+        blocklist_path: null
+        undated: keep
+        outcomes: revealable
+        end_state_experiments: show
+        hide_paper_identity: false
+        audit: true
+      actions:
+        enabled:
+        - resolve_entity
+        - search_evidence
+        - search_outcomes
+        - inspect_experiment
+        - compare_interventions
+        - find_related_experiments
+        - reveal_outcome
+        - record_hypothesis
+        reveal_requires_hypothesis: false
+      budgets:
+        max_actions: 20
+        max_reveals: 15
+        max_turns: 30
+        max_result_chars: 6000
+        max_total_tokens: 1200000
+        max_usd: 5.0
+        deadline_sec: 2400.0
+        final_answer_reserve_sec: 900.0
+  override_timeout_sec: 2700.0
+- name: p2c-atlas
+  import_path: p2c_task_re.harbor_atlas_agent:AtlasAgent
+  model_name: anthropic/claude-haiku-5-5
+  kwargs:
+    reasoning_effort: high
+    max_tokens: 32000
+    atlas:
+      name: poc-none
+      index: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/atlas/p2c_v2_r3
+      index_id: 3b37ecd4b396ea3e
+      leakage:
+        rules: []
+        blocklist_path: null
+        undated: keep
+        outcomes: revealable
+        end_state_experiments: show
+        hide_paper_identity: false
+        audit: true
+      actions:
+        enabled:
+        - resolve_entity
+        - search_evidence
+        - search_outcomes
+        - inspect_experiment
+        - compare_interventions
+        - find_related_experiments
+        - reveal_outcome
+        - record_hypothesis
+        reveal_requires_hypothesis: false
+      budgets:
+        max_actions: 20
+        max_reveals: 15
+        max_turns: 30
+        max_result_chars: 6000
+        max_total_tokens: 1200000
+        max_usd: 5.0
+        deadline_sec: 2400.0
+        final_answer_reserve_sec: 900.0
+  override_timeout_sec: 2700.0
+- name: p2c-atlas
+  import_path: p2c_task_re.harbor_atlas_agent:AtlasAgent
+  model_name: openai/gpt-6.1-sol
+  kwargs:
+    reasoning_effort: high
+    max_tokens: 32000
+    atlas:
+      name: poc-none
+      index: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/atlas/p2c_v2_r3
+      index_id: 3b37ecd4b396ea3e
+      leakage:
+        rules: []
+        blocklist_path: null
+        undated: keep
+        outcomes: revealable
+        end_state_experiments: show
+        hide_paper_identity: false
+        audit: true
+      actions:
+        enabled:
+        - resolve_entity
+        - search_evidence
+        - search_outcomes
+        - inspect_experiment
+        - compare_interventions
+        - find_related_experiments
+        - reveal_outcome
+        - record_hypothesis
+        reveal_requires_hypothesis: false
+      budgets:
+        max_actions: 20
+        max_reveals: 15
+        max_turns: 30
+        max_result_chars: 6000
+        max_total_tokens: 1200000
+        max_usd: 5.0
+        deadline_sec: 2400.0
+        final_answer_reserve_sec: 900.0
+  override_timeout_sec: 2700.0
+- name: p2c-atlas
+  import_path: p2c_task_re.harbor_atlas_agent:AtlasAgent
+  model_name: openai/gpt-6.2-astra
+  kwargs:
+    reasoning_effort: high
+    max_tokens: 32000
+    atlas:
+      name: poc-none
+      index: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/atlas/p2c_v2_r3
+      index_id: 3b37ecd4b396ea3e
+      leakage:
+        rules: []
+        blocklist_path: null
+        undated: keep
+        outcomes: revealable
+        end_state_experiments: show
+        hide_paper_identity: false
+        audit: true
+      actions:
+        enabled:
+        - resolve_entity
+        - search_evidence
+        - search_outcomes
+        - inspect_experiment
+        - compare_interventions
+        - find_related_experiments
+        - reveal_outcome
+        - record_hypothesis
+        reveal_requires_hypothesis: false
+      budgets:
+        max_actions: 20
+        max_reveals: 15
+        max_turns: 30
+        max_result_chars: 6000
+        max_total_tokens: 1200000
+        max_usd: 5.0
+        deadline_sec: 2400.0
+        final_answer_reserve_sec: 900.0
+  override_timeout_sec: 2700.0
+- name: p2c-atlas
+  import_path: p2c_task_re.harbor_atlas_agent:AtlasAgent
+  model_name: openai/gpt-6.1-terra
+  kwargs:
+    reasoning_effort: high
+    max_tokens: 32000
+    atlas:
+      name: poc-none
+      index: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/atlas/p2c_v2_r3
+      index_id: 3b37ecd4b396ea3e
+      leakage:
+        rules: []
+        blocklist_path: null
+        undated: keep
+        outcomes: revealable
+        end_state_experiments: show
+        hide_paper_identity: false
+        audit: true
+      actions:
+        enabled:
+        - resolve_entity
+        - search_evidence
+        - search_outcomes
+        - inspect_experiment
+        - compare_interventions
+        - find_related_experiments
+        - reveal_outcome
+        - record_hypothesis
+        reveal_requires_hypothesis: false
+      budgets:
+        max_actions: 20
+        max_reveals: 15
+        max_turns: 30
+        max_result_chars: 6000
+        max_total_tokens: 1200000
+        max_usd: 5.0
+        deadline_sec: 2400.0
+        final_answer_reserve_sec: 900.0
+  override_timeout_sec: 2700.0
+- name: p2c-atlas
+  import_path: p2c_task_re.harbor_atlas_agent:AtlasAgent
+  model_name: openai/gpt-6-luna
+  kwargs:
+    reasoning_effort: high
+    max_tokens: 32000
+    atlas:
+      name: poc-none
+      index: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/atlas/p2c_v2_r3
+      index_id: 3b37ecd4b396ea3e
+      leakage:
+        rules: []
+        blocklist_path: null
+        undated: keep
+        outcomes: revealable
+        end_state_experiments: show
+        hide_paper_identity: false
+        audit: true
+      actions:
+        enabled:
+        - resolve_entity
+        - search_evidence
+        - search_outcomes
+        - inspect_experiment
+        - compare_interventions
+        - find_related_experiments
+        - reveal_outcome
+        - record_hypothesis
+        reveal_requires_hypothesis: false
+      budgets:
+        max_actions: 20
+        max_reveals: 15
+        max_turns: 30
+        max_result_chars: 6000
+        max_total_tokens: 1200000
+        max_usd: 5.0
+        deadline_sec: 2400.0
+        final_answer_reserve_sec: 900.0
+  override_timeout_sec: 2700.0
+- name: p2c-atlas
+  import_path: p2c_task_re.harbor_atlas_agent:AtlasAgent
+  model_name: gemini/gemini-4-carbon
+  kwargs:
+    reasoning_effort: high
+    max_tokens: 32000
+    atlas:
+      name: poc-none
+      index: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/atlas/p2c_v2_r3
+      index_id: 3b37ecd4b396ea3e
+      leakage:
+        rules: []
+        blocklist_path: null
+        undated: keep
+        outcomes: revealable
+        end_state_experiments: show
+        hide_paper_identity: false
+        audit: true
+      actions:
+        enabled:
+        - resolve_entity
+        - search_evidence
+        - search_outcomes
+        - inspect_experiment
+        - compare_interventions
+        - find_related_experiments
+        - reveal_outcome
+        - record_hypothesis
+        reveal_requires_hypothesis: false
+      budgets:
+        max_actions: 20
+        max_reveals: 15
+        max_turns: 30
+        max_result_chars: 6000
+        max_total_tokens: 1200000
+        max_usd: 5.0
+        deadline_sec: 2400.0
+        final_answer_reserve_sec: 900.0
+  override_timeout_sec: 2700.0
+- name: p2c-atlas
+  import_path: p2c_task_re.harbor_atlas_agent:AtlasAgent
+  model_name: gemini/gemini-4-argon
+  kwargs:
+    reasoning_effort: high
+    max_tokens: 32000
+    atlas:
+      name: poc-none
+      index: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/atlas/p2c_v2_r3
+      index_id: 3b37ecd4b396ea3e
+      leakage:
+        rules: []
+        blocklist_path: null
+        undated: keep
+        outcomes: revealable
+        end_state_experiments: show
+        hide_paper_identity: false
+        audit: true
+      actions:
+        enabled:
+        - resolve_entity
+        - search_evidence
+        - search_outcomes
+        - inspect_experiment
+        - compare_interventions
+        - find_related_experiments
+        - reveal_outcome
+        - record_hypothesis
+        reveal_requires_hypothesis: false
+      budgets:
+        max_actions: 20
+        max_reveals: 15
+        max_turns: 30
+        max_result_chars: 6000
+        max_total_tokens: 1200000
+        max_usd: 5.0
+        deadline_sec: 2400.0
+        final_answer_reserve_sec: 900.0
+  override_timeout_sec: 2700.0
+- name: p2c-atlas
+  import_path: p2c_task_re.harbor_atlas_agent:AtlasAgent
+  model_name: gemini/gemini-4-hydrogen
+  kwargs:
+    reasoning_effort: high
+    max_tokens: 32000
+    atlas:
+      name: poc-none
+      index: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/atlas/p2c_v2_r3
+      index_id: 3b37ecd4b396ea3e
+      leakage:
+        rules: []
+        blocklist_path: null
+        undated: keep
+        outcomes: revealable
+        end_state_experiments: show
+        hide_paper_identity: false
+        audit: true
+      actions:
+        enabled:
+        - resolve_entity
+        - search_evidence
+        - search_outcomes
+        - inspect_experiment
+        - compare_interventions
+        - find_related_experiments
+        - reveal_outcome
+        - record_hypothesis
+        reveal_requires_hypothesis: false
+      budgets:
+        max_actions: 20
+        max_reveals: 15
+        max_turns: 30
+        max_result_chars: 6000
+        max_total_tokens: 1200000
+        max_usd: 5.0
+        deadline_sec: 2400.0
+        final_answer_reserve_sec: 900.0
+  override_timeout_sec: 2700.0
+- name: p2c-atlas
+  import_path: p2c_task_re.harbor_atlas_agent:AtlasAgent
+  model_name: gemini/gemini-4-neon
+  kwargs:
+    reasoning_effort: high
+    max_tokens: 32000
+    atlas:
+      name: poc-none
+      index: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/atlas/p2c_v2_r3
+      index_id: 3b37ecd4b396ea3e
+      leakage:
+        rules: []
+        blocklist_path: null
+        undated: keep
+        outcomes: revealable
+        end_state_experiments: show
+        hide_paper_identity: false
+        audit: true
+      actions:
+        enabled:
+        - resolve_entity
+        - search_evidence
+        - search_outcomes
+        - inspect_experiment
+        - compare_interventions
+        - find_related_experiments
+        - reveal_outcome
+        - record_hypothesis
+        reveal_requires_hypothesis: false
+      budgets:
+        max_actions: 20
+        max_reveals: 15
+        max_turns: 30
+        max_result_chars: 6000
+        max_total_tokens: 1200000
+        max_usd: 5.0
+        deadline_sec: 2400.0
+        final_answer_reserve_sec: 900.0
+  override_timeout_sec: 2700.0
+- name: p2c-atlas
+  import_path: p2c_task_re.harbor_atlas_agent:AtlasAgent
+  model_name: openrouter/qwen/qwen3.8-flash
+  kwargs:
+    reasoning_effort: high
+    max_tokens: 32000
+    atlas:
+      name: poc-none
+      index: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/atlas/p2c_v2_r3
+      index_id: 3b37ecd4b396ea3e
+      leakage:
+        rules: []
+        blocklist_path: null
+        undated: keep
+        outcomes: revealable
+        end_state_experiments: show
+        hide_paper_identity: false
+        audit: true
+      actions:
+        enabled:
+        - resolve_entity
+        - search_evidence
+        - search_outcomes
+        - inspect_experiment
+        - compare_interventions
+        - find_related_experiments
+        - reveal_outcome
+        - record_hypothesis
+        reveal_requires_hypothesis: false
+      budgets:
+        max_actions: 20
+        max_reveals: 15
+        max_turns: 30
+        max_result_chars: 6000
+        max_total_tokens: 1200000
+        max_usd: 5.0
+        deadline_sec: 2400.0
+        final_answer_reserve_sec: 900.0
+  override_timeout_sec: 2700.0
+- name: p2c-atlas
+  import_path: p2c_task_re.harbor_atlas_agent:AtlasAgent
+  model_name: openrouter/qwen/qwen4-max
+  kwargs:
+    reasoning_effort: high
+    max_tokens: 32000
+    atlas:
+      name: poc-none
+      index: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/atlas/p2c_v2_r3
+      index_id: 3b37ecd4b396ea3e
+      leakage:
+        rules: []
+        blocklist_path: null
+        undated: keep
+        outcomes: revealable
+        end_state_experiments: show
+        hide_paper_identity: false
+        audit: true
+      actions:
+        enabled:
+        - resolve_entity
+        - search_evidence
+        - search_outcomes
+        - inspect_experiment
+        - compare_interventions
+        - find_related_experiments
+        - reveal_outcome
+        - record_hypothesis
+        reveal_requires_hypothesis: false
+      budgets:
+        max_actions: 20
+        max_reveals: 15
+        max_turns: 30
+        max_result_chars: 6000
+        max_total_tokens: 1200000
+        max_usd: 5.0
+        deadline_sec: 2400.0
+        final_answer_reserve_sec: 900.0
+  override_timeout_sec: 2700.0
+- name: p2c-atlas
+  import_path: p2c_task_re.harbor_atlas_agent:AtlasAgent
+  model_name: openrouter/qwen/qwen3.8-27b
+  kwargs:
+    reasoning_effort: high
+    max_tokens: 32000
+    atlas:
+      name: poc-none
+      index: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/atlas/p2c_v2_r3
+      index_id: 3b37ecd4b396ea3e
+      leakage:
+        rules: []
+        blocklist_path: null
+        undated: keep
+        outcomes: revealable
+        end_state_experiments: show
+        hide_paper_identity: false
+        audit: true
+      actions:
+        enabled:
+        - resolve_entity
+        - search_evidence
+        - search_outcomes
+        - inspect_experiment
+        - compare_interventions
+        - find_related_experiments
+        - reveal_outcome
+        - record_hypothesis
+        reveal_requires_hypothesis: false
+      budgets:
+        max_actions: 20
+        max_reveals: 15
+        max_turns: 30
+        max_result_chars: 6000
+        max_total_tokens: 1200000
+        max_usd: 5.0
+        deadline_sec: 2400.0
+        final_answer_reserve_sec: 900.0
+  override_timeout_sec: 2700.0
+- name: p2c-atlas
+  import_path: p2c_task_re.harbor_atlas_agent:AtlasAgent
+  model_name: openrouter/moonshotai/kimi-k3
+  kwargs:
+    reasoning_effort: high
+    max_tokens: 32000
+    atlas:
+      name: poc-none
+      index: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/atlas/p2c_v2_r3
+      index_id: 3b37ecd4b396ea3e
+      leakage:
+        rules: []
+        blocklist_path: null
+        undated: keep
+        outcomes: revealable
+        end_state_experiments: show
+        hide_paper_identity: false
+        audit: true
+      actions:
+        enabled:
+        - resolve_entity
+        - search_evidence
+        - search_outcomes
+        - inspect_experiment
+        - compare_interventions
+        - find_related_experiments
+        - reveal_outcome
+        - record_hypothesis
+        reveal_requires_hypothesis: false
+      budgets:
+        max_actions: 20
+        max_reveals: 15
+        max_turns: 30
+        max_result_chars: 6000
+        max_total_tokens: 1200000
+        max_usd: 5.0
+        deadline_sec: 2400.0
+        final_answer_reserve_sec: 900.0
+  override_timeout_sec: 2700.0
+- name: p2c-atlas
+  import_path: p2c_task_re.harbor_atlas_agent:AtlasAgent
+  model_name: openrouter/moonshotai/kimi-k3.1-pro
+  kwargs:
+    reasoning_effort: high
+    max_tokens: 32000
+    atlas:
+      name: poc-none
+      index: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/atlas/p2c_v2_r3
+      index_id: 3b37ecd4b396ea3e
+      leakage:
+        rules: []
+        blocklist_path: null
+        undated: keep
+        outcomes: revealable
+        end_state_experiments: show
+        hide_paper_identity: false
+        audit: true
+      actions:
+        enabled:
+        - resolve_entity
+        - search_evidence
+        - search_outcomes
+        - inspect_experiment
+        - compare_interventions
+        - find_related_experiments
+        - reveal_outcome
+        - record_hypothesis
+        reveal_requires_hypothesis: false
+      budgets:
+        max_actions: 20
+        max_reveals: 15
+        max_turns: 30
+        max_result_chars: 6000
+        max_total_tokens: 1200000
+        max_usd: 5.0
+        deadline_sec: 2400.0
+        final_answer_reserve_sec: 900.0
+  override_timeout_sec: 2700.0
+datasets:
+- path: outputs/datasets/m1_bench_defs_rewardkit

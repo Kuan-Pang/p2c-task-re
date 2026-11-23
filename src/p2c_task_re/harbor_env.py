@@ -9,9 +9,12 @@ the packager's `--environment` and `harbor run -e`.
 **No isolation.** Commands run on the host as the invoking user, with the host's environment variables,
 network and filesystem; `user=` is ignored. That is acceptable only for no-tools tasks, where nothing the
 model writes is executed: the oracle runs the task's own solve.sh, nop does nothing, and SingleShotAgent
-calls the API from the host and uploads the reply as data. So `start` refuses every other agent
-(`SAFE_AGENTS`): an installed agent (claude-code, codex, ...) would install software on the host, and an
-agent like terminus would run model-written commands unsandboxed. A regrade runs no agent and is allowed.
+calls the API from the host and uploads the reply as data. AtlasAgent (harbor_atlas_agent.py) keeps to the
+same rule: the model's tool calls only choose among fixed read-only atlas queries that run inside the
+agent, with arguments that are checked as data and never name a path or run as code. So `start` refuses
+every other agent (`SAFE_AGENTS`): an installed agent (claude-code, codex, ...) would install software on
+the host, and an agent like terminus would run model-written commands unsandboxed. A regrade runs no agent
+and is allowed.
 The environment also refuses a task that names an image or a Dockerfile, gives the agent MCP servers or
 skills, or asks for a restricted network (Harbor's own capability check: this environment cannot enforce
 one). A `local` task folder carries environment/README.md only so that Harbor discovers it (a folder with
@@ -67,6 +70,7 @@ import shutil
 import signal
 import stat
 import sys
+import weakref
 from pathlib import Path, PurePath, PurePosixPath
 from typing import Any
 
@@ -93,11 +97,22 @@ SCRIPT_PATHS = {
 }
 BUILD_FILES = ("Dockerfile", "docker-compose.yaml")  # environment/ files that ask for an image build
 # The agents that execute nothing a model wrote, as `harbor run -a` names them (PLAN §9).
-SAFE_AGENTS = ("oracle", "nop", "p2c_task_re.harbor_agent:SingleShotAgent")
+SAFE_AGENTS = (
+    "oracle",
+    "nop",
+    "p2c_task_re.harbor_agent:SingleShotAgent",
+    "p2c_task_re.harbor_atlas_agent:AtlasAgent",
+)
 GROUP_OTHER_WRITE = 0o022
 VENV_BIN = Path(sys.executable).parent  # not resolved: the venv's python3 is a symlink out of the venv
 # Host paths are pasted into command strings unquoted, so they may hold only characters a shell leaves alone.
 SHELL_SAFE = re.compile(r"[\w./+:@%,=-]+")
+
+
+# One gate per event loop (a job has one) and limit: the graders of every trial of the job wait at it.
+_GATES: weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, dict[int, asyncio.Semaphore]] = (
+    weakref.WeakKeyDictionary()
+)
 
 
 class LocalEnvironmentOptions(EnvironmentOptions):
@@ -114,6 +129,12 @@ class LocalEnvironmentOptions(EnvironmentOptions):
     path: str = Field(
         default="",
         description="Extra PATH entries (colon-separated), ahead of the project venv's bin folder.",
+    )
+    max_graders: int | None = Field(
+        default=None,
+        gt=0,
+        description="At most this many graders (commands under /tests) run at once in the whole job; the "
+        "others wait, inside Harbor's verifier timeout. Default: no limit.",
     )
 
 
@@ -235,7 +256,21 @@ class LocalEnvironment(BaseEnvironment):
         timeout_sec: int | None = None,
         user: str | int | None = None,
     ) -> ExecResult:
-        """Run `command` with bash on the host, container paths mapped. `user` is ignored."""
+        """Run `command` with bash on the host, container paths mapped. `user` is ignored. A grader waits
+        for its turn first when `max_graders` is set."""
+        async with self._gate(command):
+            return await self._exec(command, cwd, env, timeout_sec)
+
+    def _gate(self, command: str) -> contextlib.AbstractAsyncContextManager[Any]:
+        limit = self.options.max_graders
+        if limit is None or "/tests/" not in command:
+            return contextlib.nullcontext()
+        gates = _GATES.setdefault(asyncio.get_running_loop(), {})
+        return gates.setdefault(limit, asyncio.Semaphore(limit))
+
+    async def _exec(
+        self, command: str, cwd: str | None, env: dict[str, str] | None, timeout_sec: int | None
+    ) -> ExecResult:
         process = await asyncio.create_subprocess_exec(
             "bash",
             "-c",

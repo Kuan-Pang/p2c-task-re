@@ -337,6 +337,46 @@ def test_exec_kills_a_command_that_times_out(tmp_path: Path) -> None:
     assert time.monotonic() - start < 10
 
 
+def test_at_most_max_graders_commands_under_tests_run_at_once_across_the_trials_of_a_job(
+    tmp_path: Path,
+) -> None:
+    async def peak(**options: Any) -> int:
+        """Six trials each run a grader; the most that were running at the same moment."""
+        running = tmp_path / f"running-{len(options)}"
+        running.mkdir()
+        envs = []
+        for i in range(6):
+            (tmp_path / f"{len(options)}-{i}").mkdir()
+            envs.append(make_env(tmp_path / f"{len(options)}-{i}", **options))
+            await envs[-1].start(force_build=False)
+        grader = f"mkdir {running}/$$; ls {running} | wc -l; sleep 0.4; rmdir {running}/$$; : /tests/test.sh"
+        results = await asyncio.gather(*(env.exec(grader) for env in envs))
+        return max(int(result.stdout) for result in results)
+
+    assert run(peak(max_graders=2)) <= 2
+    assert run(peak()) > 2  # no limit: they overlap
+
+    async def others_do_not_wait() -> None:
+        env = make_env(tmp_path / "other", max_graders=1)
+        await env.start(force_build=False)
+        grading = asyncio.create_task(env.exec("sleep 3; : /tests/test.sh"))
+        await asyncio.sleep(0.2)
+        started = time.monotonic()
+        await env.exec("true")  # not a grader
+        assert time.monotonic() - started < 2
+        # A grader that is cancelled while it waits or runs gives its place back.
+        waiting = asyncio.create_task(env.exec("true; : /tests/test.sh"))
+        await asyncio.sleep(0.1)
+        for task in (waiting, grading):
+            task.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await task
+        assert (await asyncio.wait_for(env.exec("echo ok; : /tests/test.sh"), 10)).stdout == "ok\n"
+
+    (tmp_path / "other").mkdir()
+    run(others_do_not_wait())
+
+
 def test_the_verifier_runs_the_shipped_test_sh(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     fake_anthropic(monkeypatch)
     env = make_env(tmp_path)

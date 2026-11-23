@@ -1,0 +1,21 @@
+# The p2c atlas, version 2: the read-only source files of the atlas index (docs: the module docstring of
+# src/p2c_task_re/atlas/build.py). Exact files, never "latest"; a change in any byte changes index_id.
+#
+#   uv run python -m p2c_task_re.atlas.build --sources configs/atlas/sources/p2c_v2.yaml \
+#       --out outputs/atlas/p2c_v2_r3
+name: p2c_v2
+triplets: /lfs/ampere2/0/kuanpang/papers2cell/papers2cells/outputs/perturbation_data_eda/p2c_v2/data/triplets.csv
+triplets_norm: /lfs/ampere2/0/kuanpang/papers2cell/papers2cells/outputs/perturbation_data_eda/p2c_v2/normalized/triplets_norm.csv
+perturbagens_norm: /lfs/ampere2/0/kuanpang/papers2cell/papers2cells/outputs/perturbation_data_eda/p2c_v2/normalized/perturbagens_norm.csv
+trajectories: /lfs/ampere2/0/kuanpang/papers2cell/papers2cells/outputs/perturbation_data_eda/p2c_v2/data/trajectories.csv
+cluster_labels: /lfs/ampere2/0/kuanpang/papers2cell/papers2cells/outputs/perturbation_data_eda/p2c_v2/data/cluster_labels.json
+# Optional sixth file: HGNC's complete gene set, the one the atlas's own key normalizer read (HGNC_FILE in
+# notebook/perturbation_data_eda/p2c_atlas_v2/keys.py of the papers2cells repo). It gives gene and protein
+# keys the names people use for them (alias symbols, previous symbols, gene names, alias names, previous
+# names) as alias rows with source "hgnc". Leave the line out to build without them.
+hgnc: /lfs/ampere2/0/kuanpang/papers2cell/papers2cells/outputs/perturbation_data_eda/atlases/replogle2022/raw/hgnc/hgnc_complete_set.txt
+# The build fails when it does not reach these counts.
+expect:
+  records: 44523
+  experiments: 14994
+  papers: 3445

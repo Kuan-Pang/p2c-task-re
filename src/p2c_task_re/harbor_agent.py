@@ -15,7 +15,8 @@ its name starts `claude-` / `gpt-` / `o<digit>`. The rosters are configs/models/
 entry first) and the `roles.bench` list of every configs/models/bench*.yaml: when one lists the model, that
 entry's provider, effort, max_tokens and price are used; otherwise the RoleSpec defaults with no price. The
 roster files must exist (run from the source checkout), so a run never silently records no cost.
-`--effort LEVEL` (the same as `--ak reasoning_effort=LEVEL`) overrides the effort.
+`--effort LEVEL` (the same as `--ak reasoning_effort=LEVEL`) overrides the effort, `--ak max_tokens=N` the
+output cap.
 
 The agent context (result.json `agent_result`) records the tokens, the cost, the usage per answering model,
 and as metadata the record the in-process runner writes as solver.json: the model that answered, refusal,
@@ -78,6 +79,9 @@ class SingleShotOptions(AgentOptions):
     reasoning_effort: Effort | None = Field(
         default=None, description="Override the model's effort (default: the roster's, else high)."
     )
+    max_tokens: int | None = Field(
+        default=None, gt=0, description="Override the model's output cap (default: the roster's)."
+    )
 
 
 class SingleShotAgent(BaseAgent):
@@ -89,7 +93,7 @@ class SingleShotAgent(BaseAgent):
 
     def __init__(self, logs_dir: Path, model_name: str | None = None, *args: Any, **kwargs: Any) -> None:
         super().__init__(logs_dir, model_name, *args, **kwargs)
-        self.spec = solver_spec(model_name, self.options.reasoning_effort)
+        self.spec = solver_spec(model_name, self.options.reasoning_effort, self.options.max_tokens)
 
     @staticmethod
     def name() -> str:
@@ -184,7 +188,9 @@ def trajectory_of(
     )
 
 
-def solver_spec(model_name: str | None, effort: Effort | None = None) -> RoleSpec:
+def solver_spec(
+    model_name: str | None, effort: Effort | None = None, max_tokens: int | None = None
+) -> RoleSpec:
     """The RoleSpec for Harbor's `-m`: a roster's entry for that model, else one from the name alone."""
     if not model_name:
         raise ValueError("SingleShotAgent needs a model, e.g. -m anthropic/claude-sonnet-5-5")
@@ -219,7 +225,8 @@ def solver_spec(model_name: str | None, effort: Effort | None = None) -> RoleSpe
                 f"provider one of {', '.join(PROVIDERS)}, or list it in a roster under {ROSTERS}"
             )
         spec = RoleSpec(provider=cast(Provider, named), model=model)
-    return spec.model_copy(update={"effort": effort}) if effort else spec
+    given = {"effort": effort, "max_tokens": max_tokens}
+    return spec.model_copy(update={key: value for key, value in given.items() if value})
 
 
 def harbor_name(spec: RoleSpec) -> str:

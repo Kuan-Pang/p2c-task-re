@@ -123,7 +123,14 @@ criterion), so changing the votes or the mode means repackaging. At run time
   the gate scores it 0 before any judge call.
 - **No container.** This cluster has no container runtime, so jobs use
   `p2c_task_re.harbor_env:LocalEnvironment`, which runs on the host and admits only the single-shot agent,
-  `oracle` and `nop`.
+  the atlas agent (`p2c_task_re.harbor_atlas_agent:AtlasAgent`, `harbor_job --agent atlas`), `oracle` and
+  `nop`.
+- **The atlas agent.** `--agent atlas --atlas-profile configs/atlas/<profile>.yaml` runs the roster through
+  the tool-using arm (docs/atlas_harness.md). The job file carries the resolved profile, a trial timeout of
+  the profile's deadline plus 300 s, and a no-retry, no-grade policy for the harness's own two error
+  classes. `harbor_job` refuses an atlas job with `-n` above 256; passing `-n` to
+  `harbor run` beside `-c` bypasses that check, so set concurrency when writing the job.
+  `scripts/atlas_job_report.py jobs/<job>` reads such a job.
 
 ## What the viewer shows
 

@@ -295,10 +295,11 @@ uv run harbor job regrade <jobs>/<job> -p <dataset> -e p2c_task_re.harbor_env:Lo
   through `TESTS_DIR`, `ANSWER_PATH`, `VERIFIER_DIR` and `OUTPUT_DIR` (§7), and puts the project venv's bin
   folder first on `PATH`. It refuses a task with a `docker_image`, an `environment/Dockerfile` or
   `docker-compose.yaml`, MCP servers or skills, or a `no-network` / `allowlist` network, and it refuses
-  every agent but `oracle`, `nop` and `p2c_task_re.harbor_agent:SingleShotAgent` (a regrade runs no
-  agent). It starts each environment from an empty folder, and keeps the trial folders writable by their
-  owner only (Harbor opens them to everyone for a container's user). The jobs folder may not contain a
-  space or a shell metacharacter: host paths are pasted into command strings.
+  every agent but `oracle`, `nop`, `p2c_task_re.harbor_agent:SingleShotAgent` and
+  `p2c_task_re.harbor_atlas_agent:AtlasAgent`, whose tool calls only select fixed read-only atlas queries
+  (a regrade runs no agent). It starts each environment from an empty folder, and keeps the trial folders
+  writable by their owner only (Harbor opens them to everyone for a container's user). The jobs folder may
+  not contain a space or a shell metacharacter: host paths are pasted into command strings.
 - `--ek` options (`harbor job regrade` takes none, so the defaults must do):
 
   | `--ek` | Default | Effect |

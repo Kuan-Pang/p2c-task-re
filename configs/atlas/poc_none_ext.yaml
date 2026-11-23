@@ -1,0 +1,41 @@
+# As poc_none.yaml (no leakage rule), on the extended index
+# (docs/atlas_harness.md, "The extended atlas"); the index holds every M1 question's paper.
+# Atlas profile: every action, NO leakage prevention (a question can find the
+# records of its own source paper; the audit counters in the action log say when it did).
+# Schema and defaults: src/p2c_task_re/atlas/config.py (AtlasProfile); unknown keys are refused, and so
+# is a value of another type than the key's (true/false for a yes/no key, a whole number for a count).
+#
+#   uv run python -m p2c_task_re.atlas.config configs/atlas/poc_none_ext.yaml      # validate and print, resolved
+name: poc-none-ext
+index: outputs/atlas/p2c_v2_ext_r2      # folder holding atlas.sqlite + manifest.json
+index_id: 8e9286ecfb053e0b              # when set, a mismatch with the manifest refuses to start
+leakage:
+  rules: []                             # any of: source_paper, dated_on_or_after_question, blocklist
+  blocklist_path: null                  # JSON {task_id: [row_id, ...]}; required by the blocklist rule.
+                                        # The rule also hides every experiment a blocked row ends in.
+  undated: keep                         # dated rule: keep | drop papers whose DOI carries no date
+  outcomes: revealable                  # revealable | hidden. hidden withholds each record's own outcome
+                                        # and its end-state link; alone it is NOT outcome-blind: one record
+                                        # in six ends in a state that another experiment of its paper
+                                        # starts from, and that experiment's text is setup (next key)
+  end_state_experiments: show           # show | hide: hide every experiment that some record ends in,
+                                        # with its records (a quarter of the atlas), whatever `outcomes` is
+  hide_paper_identity: false            # true: no title / doi in any result
+  audit: true                           # log when a result contains rows of the question's own paper
+  # Names are matched against the names of the whole index, hidden papers included; the keys, counts
+  # and names that come back are taken over visible records only.
+actions:
+  enabled: [resolve_entity, search_evidence, search_outcomes, inspect_experiment, compare_interventions,
+            find_related_experiments, reveal_outcome, record_hypothesis]
+  reveal_requires_hypothesis: false
+budgets:
+  max_actions: 20                       # atlas actions per trial (record_hypothesis is free)
+  max_reveals: 15                       # outcomes shown per trial
+  max_turns: 30                         # model calls per trial, the final answer included
+  max_result_chars: 6000                # per observation, after JSON encoding
+  max_total_tokens: 1200000             # input + output summed over the trial: a safety stop, set where
+                                        # an episode that uses every action does not reach it
+  max_usd: 5.0                          # a safety stop as well, not the limit a trial is meant to hit
+  deadline_sec: 2400                    # wall clock for the whole episode
+  final_answer_reserve_sec: 900         # the loop stops acting this long before the deadline; with an
+                                        # action enabled, deadline_sec minus this must be at least 60

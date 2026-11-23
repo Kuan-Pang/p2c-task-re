@@ -27,6 +27,29 @@ What the config sets beyond the roster:
 results by model and not by effort, so sweep effort with one job per level and put the level in the job name.
 `--also oracle,nop` adds Harbor's reference-answer and empty-answer agents as controls. Keep `__` out of the
 job name and the dataset folder name: Harbor splits its result keys on it.
+
+`--agent atlas --atlas-profile configs/atlas/<file>.yaml` runs the roster through AtlasAgent
+(harbor_atlas_agent.py) instead: the same models and efforts, each agent entry named `p2c-atlas` and carrying
+the whole resolved profile in its kwargs (absolute paths, `index_id` read from the index's manifest), so a
+trial's config.json records what it ran under and a profile file edited later changes nothing. A profile
+whose index folder is missing is refused. The agent's Harbor timeout is the profile's `deadline_sec` plus
+300 seconds; the agent keeps its own time inside that (harbor_atlas_agent.py) and raises `AtlasTimeLimit`
+when a trial has not handed in its answer by then. Such a trial, and one the harness itself failed
+(`AtlasHarnessError`), is not retried, not graded and has no valid reward, so it is left out of a model's
+mean instead of counting as a zero (scripts/atlas_job_report.py counts them). One job takes one profile:
+Harbor groups results by agent name and model, so two profiles in one job would merge.
+
+Every running atlas trial holds one thread of the agent's own pool (`harbor_atlas_agent.EPISODE_THREADS`)
+until it ends, its time runs while it waits for one, and a model call that outlives its trial keeps its
+thread. `-n` above `max_atlas_trials()` (the pool less `SPARE_THREADS`) is therefore refused for an atlas job.
+`harbor run -n` given beside `-c` is not checked.
+
+`--max-tokens N` runs every model with that output cap instead of its roster's, so that a run can be compared
+with one made under another cap. It is written into the job, and one above a model's roster cap is refused.
+
+    uv run python -m p2c_task_re.harbor_job configs/harbor/atlas_poc_none.yaml --agent atlas \\
+        --atlas-profile configs/atlas/poc_none.yaml --dataset outputs/datasets/m1_bench_defs_rewardkit \\
+        --roster configs/models/bench.yaml --job-name atlas-poc-none -n 6
 """
 
 from __future__ import annotations
@@ -39,11 +62,24 @@ from pathlib import Path
 import yaml
 from omegaconf import OmegaConf
 
+from p2c_task_re.atlas.config import AtlasProfile, load_profile, resolve_profile
 from p2c_task_re.harbor_agent import SingleShotAgent, harbor_name, solver_spec
+from p2c_task_re.harbor_atlas_agent import EPISODE_THREADS, AtlasAgent
 from p2c_task_re.llm import Effort, RoleSpec
 
 AGENT = "p2c_task_re.harbor_agent:SingleShotAgent"
 AGENT_NAME = SingleShotAgent.name()  # what Harbor's viewer lists the agent as
+ATLAS_AGENT = "p2c_task_re.harbor_atlas_agent:AtlasAgent"
+ATLAS_AGENT_NAME = AtlasAgent.name()
+AGENTS = ("single-shot", "atlas")  # what `--agent` takes
+# Harbor's timeout for an atlas trial: the episode's own deadline, plus this much. The agent's own limits
+# lie inside it (episode.FINAL_MARGIN_SEC for the last model call, then harbor_atlas_agent.RUN_MARGIN_SEC).
+ATLAS_TIMEOUT_MARGIN_SEC = 300
+# Threads of the episode pool an atlas job leaves free, to stand in for threads held by model calls that
+# outlived their trial (a trial that was given up, or that Harbor cancelled).
+SPARE_THREADS = 32
+# The policy for a trial that ended without an answer and must not count as a zero: left out of the scores.
+NOT_A_SCORE = {"should_retry": False, "should_grade": False, "has_valid_reward": False}
 ENVIRONMENT = "p2c_task_re.harbor_env:LocalEnvironment"
 CONTROLS = ("oracle", "nop")
 EFFORTS: tuple[Effort, ...] = ("low", "medium", "high", "xhigh", "max")
@@ -70,6 +106,11 @@ def unique(specs: Sequence[RoleSpec]) -> list[RoleSpec]:
     return list(seen.values())
 
 
+def max_atlas_trials() -> int:
+    """The most atlas trials an atlas job may run at once (`-n`): the episode pool less `SPARE_THREADS`."""
+    return EPISODE_THREADS - SPARE_THREADS
+
+
 def job_config(
     dataset: Path | str,
     specs: Sequence[RoleSpec],
@@ -80,8 +121,15 @@ def job_config(
     effort: Effort | None = None,
     controls: Sequence[str] = (),
     jobs_dir: str = "jobs",
+    atlas: AtlasProfile | None = None,
+    max_tokens: int | None = None,
 ) -> dict:
-    """The JobConfig as a plain dict: one agent entry per model, then the control agents."""
+    """The JobConfig as a plain dict: one agent entry per model, then the control agents.
+
+    With `atlas` (a profile) the models run through AtlasAgent and every entry carries the resolved profile;
+    a profile whose index is missing, or is not the one it pins, raises ValueError, and so does an
+    `n_concurrent` above `max_atlas_trials()`. `max_tokens` is every model's output cap, in place of its
+    roster's; one above a model's roster cap raises ValueError."""
     dataset = Path(dataset)
     if not dataset.is_dir():
         raise ValueError(f"the dataset folder {dataset} does not exist")
@@ -90,10 +138,19 @@ def job_config(
             raise ValueError(f"the {label} {value!r} holds '__', which Harbor splits its result keys on")
     if unknown := [c for c in controls if c not in CONTROLS]:
         raise ValueError(f"control agents are {CONTROLS}, not {unknown}")
+    if atlas is not None:
+        if n_concurrent > (most := max_atlas_trials()):
+            raise ValueError(
+                f"-n {n_concurrent} is more atlas trials at once than the agent has threads for: the pool "
+                f"has {EPISODE_THREADS}, every trial holds one, and {SPARE_THREADS} are kept spare for model "
+                "calls that outlive their trial (a trial that waits for a thread loses that time from its "
+                f"deadline); use -n {most} or less"
+            )
+        atlas = resolve_profile(atlas)
     agents: list[dict] = []
     for spec in unique(specs):
-        # The job carries only the model's name and effort; the agent reads output cap and price from its
-        # own rosters (harbor_agent.roster_specs), so a roster that disagrees with them would be ignored.
+        # The job carries the model's name and effort (and a cap given for the whole job); the agent reads the
+        # rest from its own rosters (harbor_agent.roster_specs), so one that disagrees would be ignored.
         resolved = solver_spec(harbor_name(spec))
         if resolved.model_copy(update={"effort": spec.effort}) != spec:
             raise ValueError(
@@ -101,15 +158,38 @@ def job_config(
                 f"({resolved.model_dump()}): the agent reads provider, output cap and price from "
                 "configs/models/default.yaml and bench*.yaml, so change the entry there"
             )
-        agents.append(
-            {
-                "name": AGENT_NAME,
-                "import_path": AGENT,
-                "model_name": harbor_name(spec),
-                "kwargs": {"reasoning_effort": effort or spec.effort},
+        entry = {
+            "name": AGENT_NAME,
+            "import_path": AGENT,
+            "model_name": harbor_name(spec),
+            "kwargs": {"reasoning_effort": effort or spec.effort},
+        }
+        if max_tokens is not None:
+            if not 0 < max_tokens <= spec.max_tokens:
+                raise ValueError(
+                    f"--max-tokens {max_tokens} is not between 1 and the roster's cap for {spec.model}, "
+                    f"{spec.max_tokens}"
+                )
+            entry["kwargs"]["max_tokens"] = max_tokens
+        if atlas is not None:
+            entry |= {
+                "name": ATLAS_AGENT_NAME,
+                "import_path": ATLAS_AGENT,
+                "override_timeout_sec": atlas.budgets.deadline_sec + ATLAS_TIMEOUT_MARGIN_SEC,
             }
-        )
+            entry["kwargs"] = entry["kwargs"] | {"atlas": atlas.model_dump(mode="json")}
+        agents.append(entry)
     agents += [{"name": control} for control in controls]
+    error_policy = {
+        "ApiError": {"should_grade": False},
+        "RewardFileNotFoundError": {"should_retry": True},
+    }
+    if atlas is not None:
+        # The harness failed, or the trial's time was over before it had an answer. No answer was written,
+        # and grading it would record a zero for a question the model did not get to answer (as Harbor's
+        # own timeout does).
+        error_policy["AtlasHarnessError"] = dict(NOT_A_SCORE)
+        error_policy["AtlasTimeLimit"] = dict(NOT_A_SCORE)
     return {
         "job_name": job_name,
         "jobs_dir": jobs_dir,
@@ -122,10 +202,7 @@ def job_config(
             "min_wait_sec": 5.0,
             "max_wait_sec": 60.0,
         },
-        "override_error_policy": {
-            "ApiError": {"should_grade": False},
-            "RewardFileNotFoundError": {"should_retry": True},
-        },
+        "override_error_policy": error_policy,
         "environment": {"import_path": ENVIRONMENT},
         "agents": agents,
         "datasets": [{"path": str(dataset)}],
@@ -139,7 +216,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--roster", type=Path, action="append", default=[], help="models config; repeatable")
     parser.add_argument("--models", default="", help="keep only these model ids of the rosters (comma list)")
     parser.add_argument("--effort", choices=EFFORTS, help="one reasoning effort for every model")
+    parser.add_argument("--max-tokens", type=int, help="one output cap for every model")
     parser.add_argument("--also", default="", help="control agents to add: oracle, nop (comma list)")
+    parser.add_argument("--agent", choices=AGENTS, default=AGENTS[0], help="the agent the models run through")
+    parser.add_argument("--atlas-profile", type=Path, help="with --agent atlas: a configs/atlas/*.yaml")
     parser.add_argument("--job-name", required=True)
     parser.add_argument("--jobs-dir", default="jobs")
     parser.add_argument("-n", "--n-concurrent", type=int, default=8)
@@ -155,6 +235,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         controls = [c for c in args.also.split(",") if c]
         if not specs and not controls:
             raise ValueError("no agents: give --roster or --also")
+        if (args.agent == "atlas") != (args.atlas_profile is not None):
+            raise ValueError("--agent atlas and --atlas-profile go together: give both or neither")
+        atlas = load_profile(args.atlas_profile) if args.atlas_profile else None
         config = job_config(
             args.dataset,
             specs,
@@ -164,6 +247,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             effort=args.effort,
             controls=controls,
             jobs_dir=args.jobs_dir,
+            atlas=atlas,
+            max_tokens=args.max_tokens,
         )
     except ValueError as exc:
         print(f"error: {exc}", file=sys.stderr)

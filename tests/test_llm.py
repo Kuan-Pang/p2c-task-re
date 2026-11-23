@@ -214,6 +214,15 @@ def test_anthropic_truncated_json_parses_to_none(monkeypatch):
     assert out.parsed is None and out.stop_reason == "max_tokens" and not out.refusal
 
 
+def test_an_answer_nested_deeper_than_the_parser_goes_parses_to_none(monkeypatch):
+    # Text the JSON parser gives up on with RecursionError is text that is not a JSON object: the call
+    # comes back with `parsed` None like any other such answer, and is not a failed call.
+    endless = "[" * 200_000 + "]" * 200_000
+    use(monkeypatch, "anthropic", FakeAnthropic(anthropic_message(endless)))
+    out = complete(SONNET, "q", role="critic", schema=SCHEMA)
+    assert out.parsed is None and out.text == endless and not out.refusal
+
+
 def test_anthropic_refusal(monkeypatch):
     use(monkeypatch, "anthropic", FakeAnthropic(anthropic_message("", stop_reason="refusal", category="bio")))
     out = complete(SONNET, "q", role="panel", schema=SCHEMA)
@@ -521,6 +530,32 @@ def test_cost_usd():
     assert cost_usd(Price(), 10, 10) is None
 
 
+def test_cost_usd_prices_the_cached_parts_of_the_prompt_at_their_own_rates():
+    # 1M prompt tokens: 800k read from Anthropic's prompt cache, 100k written to it, 100k neither.
+    parts = dict(cache_read_tokens=800_000, cache_write_tokens=100_000)
+    plain = Price(input=2.0, output=10.0)
+    # No cache rates named: a read costs 0.1x the input price, a write 1.25x.
+    assert cost_usd(plain, 1_000_000, 100_000, **parts) == pytest.approx(0.2 + 0.16 + 0.25 + 1.0)
+    named = Price(input=2.0, output=10.0, cache_read=0.1, cache_write=4.0)
+    assert cost_usd(named, 1_000_000, 100_000, **parts) == pytest.approx(0.2 + 0.08 + 0.4 + 1.0)
+    free_reads = Price(input=2.0, output=10.0, cache_read=0.0)  # a rate of 0 is a rate, not "unset"
+    assert cost_usd(free_reads, 1_000_000, 100_000, **parts) == pytest.approx(0.2 + 0.0 + 0.25 + 1.0)
+    # With nothing cached the figure is the one it always was, to the last bit.
+    for tokens in ((1000, 500), (43012, 517), (1_234_567, 89_012)):
+        assert cost_usd(plain, *tokens) == (tokens[0] * 2.0 + tokens[1] * 10.0) / 1e6
+    assert cost_usd(Price(output=10.0, cache_read=0.1), 10, 10, **parts) is None
+
+
+def test_a_roster_entry_may_name_cache_rates_and_need_not():
+    entry = {"provider": "anthropic", "model": "claude-sonnet-5-5"}
+    assert RoleSpec.model_validate(entry).price_per_mtok == Price()
+    priced = entry | {"price_per_mtok": {"input": 2.0, "output": 10.0, "cache_read": 0.1}}
+    price = RoleSpec.model_validate(priced).price_per_mtok
+    assert (price.cache_read, price.cache_write) == (0.1, None)
+    with pytest.raises(ValidationError):
+        RoleSpec.model_validate(entry | {"price_per_mtok": {"input": 2.0, "cached_input": 0.2}})
+
+
 def test_complete_records_metadata_only(monkeypatch, tmp_path):
     use(monkeypatch, "anthropic", FakeAnthropic(anthropic_message("SECRET ANSWER")))
     ledger = Ledger(tmp_path / "calls.jsonl")
@@ -593,7 +628,7 @@ def test_load_roster_from_default_yaml(cfg_models):
         provider="anthropic",
         model="claude-sonnet-5-5",
         effort="high",
-        max_tokens=32000,
+        max_tokens=128000,
         price_per_mtok=Price(input=2.0, output=10.0),
     )
     assert [s.model for s in roster["panel"]] == ["gpt-6.1-sol", "claude-sonnet-5-5"]

@@ -1,0 +1,12 @@
+# The synthetic mini atlas (make_fixture.py beside this file writes the six source files).
+name: atlas_mini
+triplets: triplets.csv
+triplets_norm: triplets_norm.csv
+perturbagens_norm: perturbagens_norm.csv
+trajectories: trajectories.csv
+cluster_labels: cluster_labels.json
+hgnc: hgnc.txt
+expect:
+  papers: 8
+  experiments: 20
+  records: 60
