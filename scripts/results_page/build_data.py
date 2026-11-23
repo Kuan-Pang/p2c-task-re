@@ -1,10 +1,10 @@
-"""Data for the page's first part: the first benchmark, 15 models on the 35 questions with premises shown.
+"""Data for the page's first part: the first benchmark, 17 models on the 35 questions with premises shown.
 
     uv run python scripts/results_page/build_data.py <data.json>      (run from the repo root)
 
-Reads outputs/review/m1_bench/responses.jsonl (the bench_report output of the run: one line per trial with
-the response as written and per-criterion verdicts), calls.json beside it (the review's call on each question)
-and the rubrics of the dataset. Writes the models (best mean score first), the questions (by family, most
+Reads outputs/review/m1_bench17/responses.jsonl (the bench_report output of the runs: one line per trial with
+the response as written and per-criterion verdicts), outputs/review/m1_bench/calls.json (the review's call on
+each question) and the rubrics of the dataset. Writes the models (best mean score first), the questions (by family, most
 passed first), one cell per model and question, and the totals the first part quotes.
 
 Outcome of a trial: R refused by the provider, C cut off at the output cap, M malformed JSON; otherwise P
@@ -19,7 +19,8 @@ import statistics
 import sys
 from pathlib import Path
 
-REPORT = Path("outputs/review/m1_bench")
+REPORT = Path("outputs/review/m1_bench17")
+CALLS = Path("outputs/review/m1_bench/calls.json")
 NAMES = {
     "claude-opus-5-5": ("Claude Opus 5.5", "Anthropic API", "output_config.effort"),
     "claude-opus-5": ("Claude Opus 5", "Anthropic API", "output_config.effort"),
@@ -36,6 +37,8 @@ NAMES = {
     "qwen__qwen3.8-flash": ("Qwen 3.8 Flash", "OpenRouter (Alibaba)", "reasoning.effort"),
     "qwen__qwen4-max": ("Qwen 4 Max", "OpenRouter (Alibaba)", "reasoning.effort"),
     "qwen__qwen3.8-27b": ("Qwen 3.8 27B", "OpenRouter (Alibaba)", "reasoning.effort"),
+    "moonshotai__kimi-k3": ("Kimi K3", "OpenRouter (Moonshot AI)", "reasoning.effort"),
+    "moonshotai__kimi-k3.1-pro": ("Kimi K3.1 Pro", "OpenRouter (Moonshot AI)", "reasoning.effort"),
 }
 FAM = {
     "F1 forward": "F1",
@@ -84,7 +87,7 @@ def rationale_words(response: str | None) -> int | None:
 
 def main(out_path: str) -> None:
     rows = [json.loads(line) for line in (REPORT / "responses.jsonl").read_text().splitlines()]
-    calls = json.loads((REPORT / "calls.json").read_text())
+    calls = json.loads(CALLS.read_text())
     trials = [r for r in rows if r["model"] not in ("oracle", "nop")]
     for r in trials:
         r["o"] = outcome(r)

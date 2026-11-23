@@ -134,8 +134,8 @@ uv run harbor job regrade outputs/jobs/<job> -p examples/tasks -e p2c_task_re.ha
 - `--ve JUDGE_SAMPLES=1` (or any other `JUDGE_*` variable) changes the judge for a run or a regrade.
 - Each trial's `verifier/grading.json` holds the grader's full record, its own judge spend included
   (`judge_usage`); the agent's tokens and cost are in the trial's `result.json`.
-- `LocalEnvironment` runs only `oracle`, `nop` and `SingleShotAgent`, the agents that execute nothing a
-  model wrote, and refuses a jobs folder (`-o`) whose path holds a space.
+- `LocalEnvironment` runs only `oracle`, `nop`, `SingleShotAgent` and `AtlasAgent`, the agents that execute
+  nothing a model wrote, and refuses a jobs folder (`-o`) whose path holds a space.
 - `scripts/harbor.sbatch` runs one shard of this on Slurm; submit it from the repo root (its jobs go to
   `outputs/jobs`). The `singularity` and `cloud` profiles (PLAN §9, docs/task_format.md §8) are packager
   options (`--environment`, `--image`), kept for later.
@@ -160,17 +160,43 @@ uv run harbor view jobs
 uv run python scripts/harbor_job_report.py jobs/two-models
 ```
 
+**The atlas harness: a solver that can query the p2c atlas.** A second arm beside single-shot: the same
+model on the same tasks, with eight read-only actions over an index of the curated atlas (search setups,
+inspect an experiment, compare interventions, reveal an outcome, record a hypothesis and three more). One
+YAML profile sets the index, the leakage rules, the actions and the budgets. The default profile does not
+prevent leakage (version 1 is a proof of concept) and logs when a question reached its own paper.
+docs/atlas_harness.md has the profiles, the actions, the time and budget design and what is still
+unverified. Only `harbor run` below calls models and costs money.
+
+```bash
+# once; skip when outputs/atlas/p2c_v2_r3 exists: a non-empty folder is refused (a rebuild goes to a new one)
+uv run python -m p2c_task_re.atlas.build --sources configs/atlas/sources/p2c_v2.yaml --out outputs/atlas/p2c_v2_r3
+uv run python -m p2c_task_re.atlas.config configs/atlas/poc_none.yaml             # validate a profile
+uv run python -m p2c_task_re.atlas.tools configs/atlas/poc_none.yaml resolve_entity '{"text": "TNF-alpha"}'
+uv run python -m p2c_task_re.harbor_job configs/harbor/atlas_poc.yaml \
+    --dataset outputs/datasets/m1_bench_defs_rewardkit --roster configs/models/bench.yaml --models claude-haiku-5-5 \
+    --agent atlas --atlas-profile configs/atlas/poc_none.yaml --job-name atlas-poc -n 6
+uv run harbor run -c configs/harbor/atlas_poc.yaml -y
+uv run python scripts/atlas_job_report.py jobs/atlas-poc
+```
+
+The `p2c_v2` atlas holds the source paper of 6 of the 35 questions. The extended atlas `p2c_v2_ext` (index
+`outputs/atlas/p2c_v2_ext_r2`, profiles `configs/atlas/*_ext.yaml`, made by `scripts/atlas_extend.py`) adds
+400 papers of the question generator and holds all 35; docs/atlas_harness.md, "The extended atlas", says what differs in the added rows.
+
 **The results page.** `scripts/results_page/` builds one self-contained HTML page from finished runs: the
 first benchmark (premises shown, graded in process), the definitions-only benchmark (the Harbor job
-`jobs/bench-m1-defs`, graded by rewardkit) and the reasoning-effort sweep. Each `build_*_data.py` reads run
+`jobs/bench-m1-defs`, graded by rewardkit), the same questions with the atlas to query (the Harbor job
+`jobs/p2c-exp-simulation-harness-v1`) and the reasoning-effort sweep. Each `build_*_data.py` reads run
 outputs under `outputs/` and `jobs/` and writes one JSON file; `build_page.py` fills `template.html` from
 them and asserts every number its prose quotes, so a stale figure stops the build.
 
 ```bash
 P=scripts/results_page; OUT=outputs/review/results_page; mkdir -p $OUT
-uv run python $P/build_data.py $OUT/data.json                               # first benchmark, 15 models
+uv run python $P/build_data.py $OUT/data.json                               # first benchmark, 17 models
 uv run python $P/build_examples.py $OUT/examples.json                       # four example questions
 uv run python $P/build_harbor_data.py $OUT/data.json $OUT/examples.json $OUT/harbor.json
+uv run python $P/build_harness_data.py $OUT/data.json $OUT/harbor.json $OUT/harness.json
 uv run python $P/build_effort_data.py $OUT/data.json $OUT/effort.json
 uv run python $P/build_page.py $OUT                                         # writes $OUT/m1-benchmark-results.html
 ```
@@ -189,13 +215,18 @@ src/p2c_task_re/      cli.py → config.py (schema) → run.py (stage order, can
                       difficulty (D); prompts/*.md
   data/               extraction-JSON, .meca and JATS readers
   harbor_env.py       LocalEnvironment;  harbor_agent.py  SingleShotAgent;  harbor_job.py  job configs
+  atlas/              the atlas harness: build (index), store (read-only reader), config (profiles), view
+                      (leakage rules), tools (the eight actions), episode (the tool loop)
+  harbor_atlas_agent.py  AtlasAgent, the Harbor agent that runs the loop (docs/atlas_harness.md)
 examples/tasks/       three hand-built tasks (F2 forward, F4 backward, F5); see its README
 tests/                offline tests and fixtures; tests/live/ calls real APIs or reads /lfs
 docs/                 task_format.md (task + grading contract), pipeline.md (M1 stage contract),
-                      harbor_native.md (harbor run, rewardkit, harbor view), M0 notes
+                      harbor_native.md (harbor run, rewardkit, harbor view), atlas_harness.md (the
+                      tool-using arm), M0 notes
 containers/           p2c-base.def, the Apptainer recipe for the singularity profile
 scripts/              harbor.sbatch (one Harbor shard), probe_refusals.py (the M0 refusal probe),
-                      harbor_job_report.py (a Harbor job's means and judge spend), rewardkit_calibrate.py
+                      harbor_job_report.py (a Harbor job's means and judge spend), atlas_job_report.py (an
+                      atlas job's stops, actions, cost and own-paper counts), rewardkit_calibrate.py
                       (stored answers graded again by a rewardkit dataset), bench_report.py (per-trial
                       tables of an in-process benchmark run), keep_definitions.py and hide_premises.py
                       (variants of a dataset with a cut-down Background), premise_ablation.py and

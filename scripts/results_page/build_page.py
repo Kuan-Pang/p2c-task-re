@@ -1,14 +1,15 @@
-"""Fill template.html with data.json, examples.json, harbor.json and effort.json and the prose built from them.
+"""Fill template.html with data.json, examples.json, harbor.json, harness.json and effort.json and the prose built from them.
 
     uv run python scripts/results_page/build_page.py <folder>
 
-<folder> holds data.json, examples.json, harbor.json and effort.json (the build_*.py scripts beside this one
-write them); the page is written there too. template.html is read from this script's own folder.
+<folder> holds data.json, examples.json, harbor.json, harness.json and effort.json (the build_*.py scripts
+beside this one write them); the page is written there too. template.html is read from this script's own folder.
 
-The page has three parts: the first benchmark (premises shown, in-process grader), the definitions-only
-benchmark (a Harbor job graded by rewardkit) and the reasoning-effort sweep (definitions-only questions,
-in-process grader). Every number the prose quotes is taken from the data and asserted, so a rebuild cannot
-leave a stale figure. Writes m1-benchmark-results.html and two previews (light and dark).
+The page has four parts: the first benchmark (premises shown, in-process grader), the definitions-only
+benchmark (a Harbor job graded by rewardkit), the same questions with the atlas to query (a second Harbor
+job) and the reasoning-effort sweep (definitions-only questions,
+in-process grader). The numbers the prose quotes are asserted against the data, those typed into
+template.html included, so a rebuild cannot leave a stale figure. Writes m1-benchmark-results.html and two previews (light and dark).
 """
 
 import json
@@ -21,6 +22,7 @@ data = json.loads((folder / "data.json").read_text())
 data.pop("hidden", None)  # an earlier variant of the questions; no longer on the page
 EX = json.loads((folder / "examples.json").read_text())
 HB = json.loads((folder / "harbor.json").read_text())
+HN = json.loads((folder / "harness.json").read_text())
 PILOT = 2.90
 WORDS = {
     2: "two",
@@ -40,6 +42,39 @@ WORDS = {
 }
 ORD = {4: "4th", 14: "14th"}
 text = {}
+
+# ---- first part: the figures typed into template.html
+first, tot, nq = data["models"], data["totals"], data["questions"]
+by_name = {m["name"]: m for m in first}
+gpt = [m for m in first if m["name"].startswith("GPT")]
+others = [m for m in first if not m["name"].startswith("GPT")]
+gaps = {m["name"]: m["crit"]["pos"][0] / m["crit"]["pos"][1] - m["crit"]["rej"][0] / m["crit"]["rej"][1] for m in first}
+passes = sorted(q["passed_by"] for q in nq)
+(f7,) = [q for q in nq if q["fam"] == "F7"]
+tokens = sorted((m["out_median"], m["name"]) for m in first)
+assert (len(first), data["n_trials"], data["n_trials"] - tot["P"]) == (17, 595, 115)
+assert (tot["P"], tot["J"], tot["W"], tot["R"], tot["M"], tot["C"]) == (480, 80, 10, 12, 9, 4)
+assert sum(m["counts"]["J"] for m in gpt) == 45 and max(m["counts"]["W"] for m in first) == 1
+assert (min(m["words_median"] for m in gpt), max(m["words_median"] for m in gpt)) == (58, 108)
+assert (min(m["words_median"] for m in others), max(m["words_median"] for m in others)) == (95, 213)
+assert sorted((q["counts"]["W"], q["fam"]) for q in nq if q["counts"]["W"])[-2:] == [(3, "F5"), (3, "F7")]
+assert sum(q["counts"]["W"] > 0 for q in nq) == 5 and by_name["Claude Opus 5.5"]["counts"]["R"] == 12
+assert {m["name"]: m["counts"]["M"] for m in first if m["counts"]["M"]} == {
+    "Claude Haiku 5.5": 4,
+    "Qwen 3.8 27B": 2,
+    "GPT-6 Luna": 2,
+    "Claude Sonnet 5.5": 1,
+}
+assert [round(100 * a / b) for a, b in (data["crit_all"]["rej"], data["crit_all"]["pos"])] == [60, 78]
+assert min(gaps.values()) > 0
+assert set(sorted(gaps, key=gaps.get)[-3:]) == {"GPT-6.2 Astra", "GPT-6.1 Terra", "GPT-6 Luna"}
+assert (passes[17], passes.count(17), sum(p <= 12 for p in passes)) == (15, 5, 9)
+assert (f7["passed_by"], f7["counts"]["J"]) == (1, 11)
+assert tokens[0] == (340, "GPT-6.2 Astra") and tokens[-1] == (14835, "Gemini 4 Carbon")
+assert round(tokens[-1][0] / tokens[0][0]) == 44 and first[0]["out_median"] == 831
+keep = [i for i, q in enumerate(nq) if q["call"] != "reject"]
+mean_kept = {m["id"]: sum(data["cells"][m["id"]][i][1] for i in keep) for m in first}
+assert sorted(mean_kept, key=mean_kept.get, reverse=True)[:5] == [m["id"] for m in first[:5]]
 
 # ---- second part: the definitions-only benchmark, a Harbor job graded by rewardkit
 hn, hs, cal, B = HB["total"], HB["shown17"], HB["calibration"], HB["build"]
@@ -167,10 +202,8 @@ text.update(
     {
         "__HB_JUMP__": 'Also on this page: <a href="#hb">the same questions with only their definitions</a>, run as a Harbor '
         f"job and graded by rewardkit ({hn['passed']} of {hn['n']} trials pass, {hn['core_right']} have the core answer "
-        'right), and <a href="#effort">a reasoning-effort sweep</a> of four OpenAI models on those questions.',
-        "__PERMODEL_NOTE__": "Kimi K3 and Kimi K3.1 Pro were run a day after the other 15, with the same questions and "
-        "grader; both returned a readable answer on every question. The counts in the text of this part are over the "
-        "original 15 models.",
+        'right), <a href="#harness">those questions with the p2c atlas to query</a>, and <a href="#effort">a '
+        "reasoning-effort sweep</a> of four OpenAI models on them.",
         "__HB_TITLE__": "With only the definitions, half the core answers are right and one trial in eight passes",
         "__HB_LEDE__": "The second benchmark gives each model the same 35 questions with the Background cut down to "
         "definitions: the experimental system and conditions, the definition of every option, arm and marker, and for "
@@ -244,8 +277,8 @@ text.update(
         "__HB_KEYS__": "Each trial has a folder under <code>jobs/bench-m1-defs/</code> with the question as sent, the model's "
         "answer with its tokens and cost, five reward keys, and every rubric criterion with the judge's three votes and "
         f"reasoning. All {hn['n']} gradings were recomputed independently from the stored answers and votes, with no "
-        "difference. Harbor's viewer reads the folders directly; the command below opens it on this job and the two pilot "
-        "jobs beside it.",
+        "difference. Harbor's viewer reads the folders directly; the command below opens it on this job and the other "
+        "jobs beside it, the atlas-harness run included.",
         "__HB_KEYS_NOTE__": "In the viewer, the job's Overview tab has one row per model with the mean of each key: "
         "<code>core</code>, <code>passed</code> and <code>reward</code> show by default and the other two are under Columns. "
         "Rows come unsorted, so click Mean reward to rank them. The jobs list shows "
@@ -335,7 +368,7 @@ text.update(
     }
 )
 
-# ---- third part: the effort sweep (in-process grader)
+# ---- fourth part: the effort sweep (in-process grader)
 EF = json.loads((folder / "effort.json").read_text())
 EP = {p["effort"]: p for p in EF["pooled"]}
 EM = {m["id"]: {p["effort"]: p for p in m["points"]} for m in EF["models"]}
@@ -598,6 +631,45 @@ text.update(
     }
 )
 
+# ---- third part: the definitions-only questions with the atlas to query
+ha, hi, ho = HN["all"], HN["inside"], HN["outside"]
+signed = lambda v, d=3: f"{v:+.{d}f}".replace("-", "\u2212")  # noqa: E731
+span = lambda c: (  # noqa: E731
+    f"change {signed(c['harness'] - c['single'])}, 95% interval {signed(c['interval'][0])} to {signed(c['interval'][1])}"
+)
+assert (ha["n"], hi["n"], ho["n"], sum(HN["in_atlas"])) == (595, 102, 493, 6)
+assert [round(x, 3) for c in (ha, hi, ho) for x in (c["single"], c["harness"])] == [
+    *(0.365, 0.409),
+    *(0.326, 0.598),
+    *(0.373, 0.370),
+]
+assert ha["interval"][0] < 0 < ha["interval"][1] and hi["interval"][0] > 0 and ho["interval"][0] < 0 < ho["interval"][1]
+assert (HN["counts"]["M"], HN["single_counts"]["M"], HN["counts"]["C"], HN["single_counts"]["C"]) == (56, 11, 22, 50)
+assert HN["own_shown"] == 95 and HN["counts"]["R"] == 24
+assert (HN["outside_counts"]["M"], HN["outside_single"]["M"]) == (49, 11)
+assert sorted(d > 0 for d in HN["inside_by_question"]) == [False] + [True] * 5
+assert (round(HN["actions"], 1), round(HN["reveals"], 1)) == (11.0, 6.9)
+assert (HN["solver"], HN["judge"], round(HN["solver"] + HN["judge"], 2)) == (90.47, 79.84, 170.31)
+text.update(
+    {
+        "__HN_TITLE__": "With the atlas to query, the gain is on the six questions whose paper is in it",
+        "__HN_LEDE__": "The same 35 definitions-only questions, 17 models, reasoning level, 32,000-token cap and grader as the "
+        "Harbor run above. Here a model may first query the p2c atlas, 44,523 perturbation records from preprints, through "
+        "eight read-only actions: at most 20 charged actions and 15 revealed outcomes per question. No record is hidden, so a "
+        f"model can find the paper a question was built from. Mean reward goes from {ha['single']:.3f} to {ha['harness']:.3f} "
+        f"({span(ha)}). On the six questions whose paper is in the atlas it goes from {hi['single']:.3f} to "
+        f"{hi['harness']:.3f} ({span(hi)}; five rise and one falls), and an outcome of that paper was shown in {HN['own_shown']} of their "
+        f"{hi['n']} trials. On the other 29 it goes from {ho['single']:.3f} to {ho['harness']:.3f} ({span(ho)}).",
+        "__HN_NOTE__": "Change compares each square with the same model's single-shot answer to the same question, in the "
+        "definitions-only run above. Intervals resample whole papers; the six questions come from five papers, so theirs is "
+        f"rough. A malformed answer counts as zero, and there are {HN['counts']['M']} of them against "
+        f"{HN['single_counts']['M']} single-shot ({HN['outside_counts']['M']} against {HN['outside_single']['M']} on the 29): with the tools on, models more often write a sentence before the JSON or "
+        f"an extra brace after it. Cut-off answers fall from {HN['single_counts']['C']} to {HN['counts']['C']}; the output "
+        "cap applies to each model call. Models used "
+        f"{HN['actions']:.1f} actions and {HN['reveals']:.1f} reveals per question on average. One trial per square.",
+    }
+)
+
 # ---- page-wide caveat and footer
 e_se_all = [p["se"] for m in EF["models"] for p in m["points"]]
 assert min(e_se_all) >= 0.05 and max(e_se_all) <= 0.065
@@ -609,19 +681,22 @@ text.update(
         f"({se_o55:.2f} for Claude Opus 5.5, where most of its scores are zeros), so models within roughly 0.1 of each other "
         "are not separated.",
         "__SET_CAVEAT__": f"Review calls {WORDS[n_call['reject']]} of the 35 reject and {WORDS[n_call['fix']]} fix; "
-        f"{WORDS[n_call['pending']]} have not been verified yet. Dropping the rejects leaves the order at the top of the "
+        f"{WORDS[n_call['pending']]} have not been verified yet. Dropping the rejects leaves the first five places of the "
         f"first benchmark unchanged. In the definitions-only benchmark {rej_pass} of the {hn['passed']} passes are on "
         f"{WORDS[rej_with]} of the rejected questions; without the {WORDS[n_call['reject']]} rejects "
         f"{hn['passed'] - rej_pass} of {17 * (35 - n_call['reject'])} trials pass.",
-        "__FOOTER__": "Sources. First benchmark: <code>outputs/review/m1_bench/responses.jsonl</code> and, with the two "
-        "added models, <code>outputs/review/m1_bench17/responses.jsonl</code> (one line per trial, with the response as "
-        "written and per-criterion verdicts); grading by the tasks' own in-process grader, three judge samples per "
-        f"criterion; spend ${data['spend'] + PILOT:.2f}, plus ${HB['spend_added_shown']:.2f} for the two added models. "
+        "__FOOTER__": "Sources. First benchmark: <code>outputs/review/m1_bench17/responses.jsonl</code> (one line per "
+        "trial, with the response as written and per-criterion verdicts); grading by the tasks' own in-process grader, "
+        f"three judge samples per criterion; spend ${data['spend'] + PILOT:.2f}. "
         "Definitions-only benchmark: <code>jobs/bench-m1-defs/</code>, with the per-model report and an independent "
         "recomputation of every grading in <code>outputs/review/harbor_native/</code> "
         "(<code>bench_m1_defs_report.md</code>, <code>bench_m1_defs_audit.txt</code>) and the grader notes in "
         f"<code>docs/harbor_native.md</code>; spend ${HB['spend']['solver'] + HB['spend']['judge']:.2f} "
-        f"(${HB['spend']['solver']:.2f} of solver calls and ${HB['spend']['judge']:.2f} of judging). Effort sweep: "
+        f"(${HB['spend']['solver']:.2f} of solver calls and ${HB['spend']['judge']:.2f} of judging). Atlas harness: "
+        "<code>jobs/p2c-exp-simulation-harness-v1/</code>, with the comparison in "
+        "<code>outputs/review/p2c_exp_simulation_harness_v1/</code> and the harness in <code>docs/atlas_harness.md</code>; "
+        f"spend ${HN['solver'] + HN['judge']:.2f} (${HN['solver']:.2f} of solver calls and ${HN['judge']:.2f} of judging, "
+        "retried attempts not counted). Effort sweep: "
         f"<code>outputs/review/m1_bench_defs_effort/</code>; spend ${EF['spend_total']:.2f} for its 595 new trials, repeat "
         "grading passes included.",
     }
@@ -632,6 +707,7 @@ page = page.replace("/*DATA*/", json.dumps(data, separators=(",", ":")))
 page = page.replace("/*EXAMPLES*/", (folder / "examples.json").read_text())
 page = page.replace("/*EFFORT*/", (folder / "effort.json").read_text())
 page = page.replace("/*HARBOR*/", (folder / "harbor.json").read_text())
+page = page.replace("/*HARNESS*/", (folder / "harness.json").read_text())
 for key, value in text.items():
     assert key in page, key
     page = page.replace(key, value)

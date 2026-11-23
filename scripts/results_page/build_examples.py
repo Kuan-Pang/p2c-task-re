@@ -2,9 +2,9 @@
 
     uv run python scripts/results_page/build_examples.py <examples.json>      (run from the repo root)
 
-Reads the first benchmark's responses (outputs/review/m1_bench/responses.jsonl) and the shipped tasks
+Reads the first benchmark's responses (outputs/review/m1_bench17/responses.jsonl) and the shipped tasks
 (outputs/datasets/m1_bench). For each pick: the Background and Question as the model received them (minus
-the canary comment line), the expected answer, how the 15 models did, and the answers of the two models in
+the canary comment line), the expected answer, how the 17 models did, and the answers of the two models in
 SHOW, an open-weights model and the strongest closed one, side by side.
 """
 
@@ -97,7 +97,7 @@ def main(out_path: str) -> None:
     Path(out_path).write_text(json.dumps(out, separators=(",", ":")))
     for e in out:
         print(
-            f"{e['id']:30s} {e['fam']:4s} {e['passed_by']:2d}/15 bg {e['bg_words']:4d}w crit {e['n_criteria']}"
+            f"{e['id']:30s} {e['fam']:4s} {e['passed_by']:2d}/17 bg {e['bg_words']:4d}w crit {e['n_criteria']}"
         )
 
 

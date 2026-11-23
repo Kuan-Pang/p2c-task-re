@@ -8,7 +8,7 @@ Reads every trial of jobs/bench-m1-defs (result.json and verifier/reward-details
 dataset and its manifest, the first benchmark's answers for the same 17 models (premises shown, in-process
 grader), the two calibration summaries, the audit of the job, and the pass count of an earlier in-process run
 of these questions. Rows and columns follow data.json, so the
-grids of both parts line up; the two models added on 2026-11-20 come last.
+grids of both parts line up.
 
 Outcome of a Harbor trial: R, C or M when the gate scored it 0 without the judge (refused by the provider,
 cut off at the output cap, or not the JSON asked for); otherwise P when `passed` is 1, J when the core is
@@ -24,7 +24,7 @@ import sys
 from pathlib import Path
 
 JOB = Path("jobs/bench-m1-defs")
-SHOWN = "outputs/review/m1_bench17/responses.jsonl"  # the first benchmark, with the two added models
+SHOWN = "outputs/review/m1_bench17/responses.jsonl"  # the first benchmark
 DATASET = Path("outputs/datasets/m1_bench_defs")
 CALIBRATION = "outputs/review/harbor_native/calibration"
 AUDIT = "outputs/review/harbor_native/bench_m1_defs_audit.txt"
@@ -32,7 +32,6 @@ AUDIT = "outputs/review/harbor_native/bench_m1_defs_audit.txt"
 EARLIER = "outputs/review/m1_bench_defs/responses.jsonl"
 CUT_OFF = {"length", "max_tokens", "max_output_tokens"}
 KEYS = ("reward", "core", "rationale", "passed", "valid_answer")
-ADDED = {"moonshotai__kimi-k3": "Kimi K3", "moonshotai__kimi-k3.1-pro": "Kimi K3.1 Pro"}
 
 
 def judge_usd(detail):
@@ -167,7 +166,7 @@ def main(data_path, examples_path, out_path):
     D = json.loads(Path(data_path).read_text())
     order = [q["id"] for q in D["questions"]]
     fam = {q["id"]: q["fam"] for q in D["questions"]}
-    roster = {m["id"]: m["name"] for m in D["models"]} | ADDED
+    roster = {m["id"]: m["name"] for m in D["models"]}
     manifest = {m["task_id"]: m for m in json.loads((DATASET / "manifest.json").read_text())}
     assert set(manifest) == set(order)
 
@@ -187,20 +186,16 @@ def main(data_path, examples_path, out_path):
     models = []
     for mid, name in roster.items():
         s = shown_side([shown[q, mid] for q in order])
-        if mid not in ADDED:  # the first part of the page shows these 15 from data.json: the two must agree
-            first = next(m for m in D["models"] if m["id"] == mid)
-            assert s["counts"] == first["counts"] and round(s["mean"], 3) == first["mean"], mid
+        first = next(m for m in D["models"] if m["id"] == mid)  # the page's first part: the two must agree
+        assert s["counts"] == first["counts"] and round(s["mean"], 3) == first["mean"], mid
         models.append(
             {
                 "id": mid,
                 "name": name,
-                "added": mid in ADDED,
                 "shown": s,
                 "now": side([by[q, mid] for q in order]),
             }
         )
-    # the added models go last in the first part's order, better premises-shown mean first
-    models.sort(key=lambda m: (m["added"], -m["shown"]["mean"] if m["added"] else 0))
     ids = [m["id"] for m in models]
 
     def shown_cell(r):
@@ -369,9 +364,6 @@ def main(data_path, examples_path, out_path):
             "judge": round(sum(t["judge"] for t in trials), 2),
         },
         "earlier_in_process": {"n": len(earlier), "passed": sum(shown_outcome(r) == "P" for r in earlier)},
-        "spend_added_shown": round(
-            sum(r["solver_usd"] + r["judge_usd"] for k, r in shown.items() if k[1] in ADDED), 2
-        ),
     }
     Path(out_path).write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")))
     show = lambda s: {k: (round(v, 4) if isinstance(v, float) else v) for k, v in s.items()}  # noqa: E731
@@ -392,8 +384,6 @@ def main(data_path, examples_path, out_path):
         out["errors"],
         "| spend",
         out["spend"],
-        "| added, shown",
-        out["spend_added_shown"],
     )
     for m in ranked:
         n, s = m["now"], m["shown"]
