@@ -1,0 +1,31 @@
+# The default roster with the 32,000-token output cap of the M1 generation runs (2026-11-17..19), so that
+# questions made later go through the same models and settings. Use with `models=m1_generation`.
+# Model roster (PLAN §3). Swap a role from the command line:
+#   uv run p2c-pipeline ... 'models.roles.critic=${models.gpt}'
+# No temperature or top_p: Sonnet 5.5 rejects non-default sampling, so repeated samples are repeated calls.
+sonnet: &sonnet
+  provider: anthropic
+  model: claude-sonnet-5-5
+  effort: high
+  max_tokens: 32000             # the cap every M1 generation run used
+  price_per_mtok: {input: 2.0, output: 10.0}
+
+gpt: &gpt
+  provider: openai
+  model: gpt-6.1-sol            # confirmed present in the account's model list (2026-11-16)
+  effort: high
+  max_tokens: 32000             # the cap every M1 generation run used
+  price_per_mtok: {input: 2.0, output: 10.0}    # developers.openai.com/api/docs/models/gpt-6.1-sol (2026-11-16)
+
+roles:
+  generator: *sonnet
+  critic: *sonnet
+  adversary: *sonnet
+  checker: [*gpt, *sonnet]
+  panel: [*gpt, *sonnet]
+  judge: *sonnet
+  judge_regrade: *gpt
+  heldout: null                 # named at M3; must lie outside panel
+
+# Server-side refusal fallback only where the answering model's identity does not matter.
+refusal_fallback: [generator, critic, adversary]

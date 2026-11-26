@@ -1,0 +1,116 @@
+# Harbor job config written by `python -m p2c_task_re.harbor_job` (docs/harbor_native.md).
+#   uv run harbor run -c configs/harbor/bench_m1_atlas_rr59_defs.yaml -y
+job_name: bench-m1-atlas-rr59-defs
+jobs_dir: jobs
+n_attempts: 1
+n_concurrent_trials: 160
+retry:
+  max_retries: 2
+  include_exceptions:
+  - ApiError
+  - RewardFileNotFoundError
+  wait_multiplier: 2.0
+  min_wait_sec: 5.0
+  max_wait_sec: 60.0
+override_error_policy:
+  ApiError:
+    should_grade: false
+  RewardFileNotFoundError:
+    should_retry: true
+environment:
+  import_path: p2c_task_re.harbor_env:LocalEnvironment
+  kwargs:
+    max_graders: 24        # added by hand, as in m1-defs-oracle-v1: the judge's load stays bounded
+verifier:
+  env:                     # added by hand: one of the three votes at a time
+    REWARDKIT_MAX_CONCURRENT_LLM: '1'
+agents:
+- name: p2c-single-shot
+  import_path: p2c_task_re.harbor_agent:SingleShotAgent
+  model_name: anthropic/claude-opus-5-5
+  kwargs:
+    reasoning_effort: high
+- name: p2c-single-shot
+  import_path: p2c_task_re.harbor_agent:SingleShotAgent
+  model_name: anthropic/claude-opus-5
+  kwargs:
+    reasoning_effort: high
+- name: p2c-single-shot
+  import_path: p2c_task_re.harbor_agent:SingleShotAgent
+  model_name: anthropic/claude-sonnet-5-5
+  kwargs:
+    reasoning_effort: high
+- name: p2c-single-shot
+  import_path: p2c_task_re.harbor_agent:SingleShotAgent
+  model_name: anthropic/claude-haiku-5-5
+  kwargs:
+    reasoning_effort: high
+- name: p2c-single-shot
+  import_path: p2c_task_re.harbor_agent:SingleShotAgent
+  model_name: openai/gpt-6.1-sol
+  kwargs:
+    reasoning_effort: high
+- name: p2c-single-shot
+  import_path: p2c_task_re.harbor_agent:SingleShotAgent
+  model_name: openai/gpt-6.2-astra
+  kwargs:
+    reasoning_effort: high
+- name: p2c-single-shot
+  import_path: p2c_task_re.harbor_agent:SingleShotAgent
+  model_name: openai/gpt-6.1-terra
+  kwargs:
+    reasoning_effort: high
+- name: p2c-single-shot
+  import_path: p2c_task_re.harbor_agent:SingleShotAgent
+  model_name: openai/gpt-6-luna
+  kwargs:
+    reasoning_effort: high
+- name: p2c-single-shot
+  import_path: p2c_task_re.harbor_agent:SingleShotAgent
+  model_name: gemini/gemini-4-carbon
+  kwargs:
+    reasoning_effort: high
+- name: p2c-single-shot
+  import_path: p2c_task_re.harbor_agent:SingleShotAgent
+  model_name: gemini/gemini-4-argon
+  kwargs:
+    reasoning_effort: high
+- name: p2c-single-shot
+  import_path: p2c_task_re.harbor_agent:SingleShotAgent
+  model_name: gemini/gemini-4-hydrogen
+  kwargs:
+    reasoning_effort: high
+- name: p2c-single-shot
+  import_path: p2c_task_re.harbor_agent:SingleShotAgent
+  model_name: gemini/gemini-4-neon
+  kwargs:
+    reasoning_effort: high
+- name: p2c-single-shot
+  import_path: p2c_task_re.harbor_agent:SingleShotAgent
+  model_name: openrouter/qwen/qwen3.8-flash
+  kwargs:
+    reasoning_effort: high
+- name: p2c-single-shot
+  import_path: p2c_task_re.harbor_agent:SingleShotAgent
+  model_name: openrouter/qwen/qwen4-max
+  kwargs:
+    reasoning_effort: high
+- name: p2c-single-shot
+  import_path: p2c_task_re.harbor_agent:SingleShotAgent
+  model_name: openrouter/qwen/qwen3.8-27b
+  kwargs:
+    reasoning_effort: high
+- name: p2c-single-shot
+  import_path: p2c_task_re.harbor_agent:SingleShotAgent
+  model_name: openrouter/moonshotai/kimi-k3
+  kwargs:
+    reasoning_effort: high
+- name: p2c-single-shot
+  import_path: p2c_task_re.harbor_agent:SingleShotAgent
+  model_name: openrouter/moonshotai/kimi-k3.1-pro
+  kwargs:
+    reasoning_effort: high
+- name: oracle
+- name: nop
+datasets:
+- path: outputs/datasets/m1_atlas_rr59_defs_rewardkit

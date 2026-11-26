@@ -230,7 +230,10 @@ scripts/              harbor.sbatch (one Harbor shard), probe_refusals.py (the M
                       (stored answers graded again by a rewardkit dataset), bench_report.py (per-trial
                       tables of an in-process benchmark run), keep_definitions.py and hide_premises.py
                       (variants of a dataset with a cut-down Background), premise_ablation.py and
-                      variant_summary.py (runs of such variants side by side)
+                      variant_summary.py (runs of such variants side by side), atlas_round_robin.py (papers
+                      for generation, drawn by round robin over the atlas's perturbation classes; with
+                      configs/data/p2c_atlas.yaml and configs/models/m1_generation.yaml) and collect_rr.py
+                      (those runs' questions gathered into one dataset)
   results_page/       the benchmark results page: build_*.py and template.html (see below)
 llm_servers/          local vLLM servers on Slurm (a uv project of its own; see its README)
 outputs/              run folders (gitignored)

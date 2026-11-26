@@ -1,0 +1,13 @@
+# Read-only inputs for questions drawn from the p2c atlas, version 2 (configs/atlas/sources/p2c_v2.yaml): the
+# three papers2cells extraction runs the atlas was built from (its run_meta.json), with the same full text,
+# split manifest and dedupe as configs/data/post_jan.yaml. Every atlas paper is in it (3,445). Nearly all are
+# `unassigned` in the split manifest. For about 4% of papers the newest archive version is a different file
+# than the one the atlas row came from.
+#   uv run p2c-pipeline +experiment=pilot data=p2c_atlas 'pilot.papers=[...]'     (scripts/atlas_round_robin.py)
+extraction_dirs:
+  post_jan_2026: /lfs/ampere2/0/kuanpang/papers2cell/papers2cells/outputs/post_jan_2026_pilot_500/rules_compact_agent_xhigh
+  cancer_immune: /lfs/ampere2/0/kuanpang/papers2cell/papers2cells/outputs/pre2026/cancer_immune_top1400/2026-07-14_10-00-40
+  metabolism: /lfs/ampere2/0/kuanpang/papers2cell/papers2cells/outputs/pre2026/metabolism_top1400/2026-07-23_19-24-46
+corpus_priority: [post_jan_2026, cancer_immune, metabolism]   # DOI dedupe: newest archive version, then most table_2 rows, then this order
+meca_root: /lfs/ampere2/0/kuanpang/biorxiv/Current_Content
+split_manifest: /lfs/ampere2/0/kuanpang/papers2cell/papers2cells/outputs/qa_generation/multiple_choice/benchmark100_v2_opus5_2026-09-22/manifest.json
