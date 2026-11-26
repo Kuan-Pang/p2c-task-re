@@ -230,3 +230,6 @@ images/
 # Harbor job output, and scripts/harbor.sbatch's Slurm log
 jobs/
 p2c-harbor-*.out
+
+# training
+wandb/

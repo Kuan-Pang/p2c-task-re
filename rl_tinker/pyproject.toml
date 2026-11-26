@@ -1,0 +1,46 @@
+[project]
+name = "p2c-rl-tinker"
+version = "0.1.0"
+description = "RL training of benchmark solvers on the Tinker API, graded by the tasks' own rewardkit tests."
+readme = "README.md"
+authors = [
+    { name = "Kuan Pang", email = "kuanpang@stanford.edu" }
+]
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "tinker==0.40.1",
+    "tinker-cookbook==0.7.1",
+    "harbor-rewardkit==0.2.4",
+    "wandb>=0.19",
+]
+
+[project.scripts]
+p2c-rl-train = "p2c_rl_tinker.train:main"
+p2c-rl-eval = "p2c_rl_tinker.evaluate:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "pytest-asyncio>=0.24",
+    "ruff>=0.8",
+]
+
+[build-system]
+requires = ["uv_build>=0.8.22,<0.9.0"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = [
+    "live: calls Tinker or the judge (deselected by default; run with -m live)",
+]
+addopts = "-m 'not live'"
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]

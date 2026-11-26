@@ -237,6 +237,7 @@ scripts/              harbor.sbatch (one Harbor shard), probe_refusals.py (the M
                       (those runs' questions gathered into one dataset)
   results_page/       the benchmark results page: build_*.py and template.html (see below)
 llm_servers/          local vLLM servers on Slurm (a uv project of its own; see its README)
+rl_tinker/            RL training on the Tinker API, graded by the tasks' own test.sh (a uv project; see its README)
 outputs/              run folders (gitignored)
 ```
 
