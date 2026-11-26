@@ -1,13 +1,13 @@
-"""Fill template.html with data.json, examples.json, harbor.json, harness.json and effort.json and the prose built from them.
+"""Fill template.html with data.json, examples.json, harbor.json, harness.json, oracle.json and effort.json and the prose built from them.
 
     uv run python scripts/results_page/build_page.py <folder>
 
-<folder> holds data.json, examples.json, harbor.json, harness.json and effort.json (the build_*.py scripts
+<folder> holds data.json, examples.json, harbor.json, harness.json, oracle.json and effort.json (the build_*.py scripts
 beside this one write them); the page is written there too. template.html is read from this script's own folder.
 
-The page has four parts: the first benchmark (premises shown, in-process grader), the definitions-only
+The page has five parts: the first benchmark (premises shown, in-process grader), the definitions-only
 benchmark (a Harbor job graded by rewardkit), the same questions with the atlas to query (a second Harbor
-job) and the reasoning-effort sweep (definitions-only questions,
+job), the same questions through the experiment oracle (a third Harbor job) and the reasoning-effort sweep (definitions-only questions,
 in-process grader). The numbers the prose quotes are asserted against the data, those typed into
 template.html included, so a rebuild cannot leave a stale figure. Writes m1-benchmark-results.html and two previews (light and dark).
 """
@@ -23,6 +23,7 @@ data.pop("hidden", None)  # an earlier variant of the questions; no longer on th
 EX = json.loads((folder / "examples.json").read_text())
 HB = json.loads((folder / "harbor.json").read_text())
 HN = json.loads((folder / "harness.json").read_text())
+OR = json.loads((folder / "oracle.json").read_text())
 PILOT = 2.90
 WORDS = {
     2: "two",
@@ -202,8 +203,8 @@ text.update(
     {
         "__HB_JUMP__": 'Also on this page: <a href="#hb">the same questions with only their definitions</a>, run as a Harbor '
         f"job and graded by rewardkit ({hn['passed']} of {hn['n']} trials pass, {hn['core_right']} have the core answer "
-        'right), <a href="#harness">those questions with the p2c atlas to query</a>, and <a href="#effort">a '
-        "reasoning-effort sweep</a> of four OpenAI models on them.",
+        'right), <a href="#harness">those questions with the p2c atlas to query</a>, <a href="#oracle">those questions '
+        'through the experiment oracle</a>, and <a href="#effort">a reasoning-effort sweep</a> of four OpenAI models on them.',
         "__HB_TITLE__": "With only the definitions, half the core answers are right and one trial in eight passes",
         "__HB_LEDE__": "The second benchmark gives each model the same 35 questions with the Background cut down to "
         "definitions: the experimental system and conditions, the definition of every option, arm and marker, and for "
@@ -670,6 +671,77 @@ text.update(
     }
 )
 
+# ---- fourth part: the definitions-only questions through the experiment oracle
+osa, osi, oso = OR["vs_single"]["all"], OR["vs_single"]["inside"], OR["vs_single"]["outside"]
+oao, oai = OR["vs_atlas"]["outside"], OR["vs_atlas"]["inside"]
+ogs, oga = OR["graded_vs_single"], OR["graded_vs_atlas"]
+ospan = lambda c: (  # noqa: E731
+    f"change {signed(c['oracle'] - c['base'])}, 95% interval {signed(c['interval'][0])} to {signed(c['interval'][1])}"
+)
+assert (osa["n"], osi["n"], oso["n"], oao["n"], sum(OR["in_atlas"])) == (595, 102, 493, 493, 6)
+assert OR["in_atlas"] == HN["in_atlas"]
+assert [round(x, 3) for c in (osa, osi, oso, oao, oai) for x in (c["base"], c["oracle"])] == [
+    *(0.365, 0.405),
+    *(0.326, 0.330),
+    *(0.373, 0.420),
+    *(0.370, 0.420),
+    *(0.598, 0.330),
+]
+assert osa["interval"][0] > 0 and oso["interval"][0] > 0 and oao["interval"][0] > 0
+assert osi["interval"][0] < 0 < osi["interval"][1] and oai["interval"][1] < 0
+assert (ogs["n"], round(ogs["base"], 3), round(ogs["oracle"], 3)) == (420, 0.435, 0.430)
+assert ogs["interval"][0] < 0 < ogs["interval"][1] and oga["interval"][0] < 0 < oga["interval"][1]
+assert (oga["n"], round(oga["base"], 3), round(oga["oracle"], 3)) == (402, 0.450, 0.433)
+assert OR["counts"] == {"P": 70, "J": 280, "W": 221, "R": 20, "C": 4, "M": 0}
+assert OR["base_counts"]["single"] == HB["total"]["counts"] and OR["base_counts"]["atlas"]["M"] == HN["counts"]["M"]
+assert (OR["base_counts"]["single"]["C"], OR["base_counts"]["single"]["M"], OR["base_counts"]["single"]["P"]) == (50, 11, 76)
+assert OR["sources"] == {"S": 519, "J": 28, "F": 24, "X": 24} and OR["over_cap"] == 2
+assert (round(OR["queries"], 1), round(OR["opens"], 2)) == (4.6, 0.15)
+assert OR["labels"] == {"close": 719, "related": 3018, "distant": 1238}
+assert (OR["solver"], OR["judge"], round(OR["solver"] + OR["judge"], 2)) == (66.94, 93.58, 160.52)
+assert (OR["minutes"], OR["n_concurrent"]) == (67, 160)
+o_single_core = OR["base_counts"]["single"]["P"] + OR["base_counts"]["single"]["J"]
+o_core = OR["counts"]["P"] + OR["counts"]["J"]
+assert (o_core, o_single_core) == (350, 310)
+o_matches = sum(OR["labels"].values())
+text.update(
+    {
+        "__OR_TITLE__": "Through the oracle more answers arrive, and the answers that arrive score no higher",
+        "__OR_LEDE__": "The same 35 definitions-only questions, 17 models, reasoning level, 32,000-token cap and grader as the "
+        "Harbor run above. Here a model may describe an experiment to an oracle over the extended p2c atlas and get back the "
+        "closest experiments that were really done, at most two and one per paper, each with its outcome and a label saying "
+        "how close it is. It has six queries or opens per question and hands its answer in through a tool that checks it "
+        "against the answer format. The question's own paper and its companion preprints are hidden on every question, "
+        "and an audit would have stopped any trial about to see one of their rows; none was. Mean reward goes from "
+        f"{osa['base']:.3f} single-shot to {osa['oracle']:.3f} ({ospan(osa)}). On the 29 questions whose paper the atlas "
+        f"harness could not see either, it goes from {oso['base']:.3f} to {oso['oracle']:.3f} ({ospan(oso)}), and from "
+        f"{oao['base']:.3f} with the atlas harness ({ospan(oao)}). On the six whose paper the atlas harness could read, the "
+        f"oracle hides it and the score stays where single-shot is, {osi['oracle']:.3f} against {osi['base']:.3f}; the "
+        f"atlas harness reached {oai['base']:.3f} there. The gain is in answers that arrive: {OR['counts']['C']} are cut off "
+        f"and {OR['counts']['M']} malformed, against {OR['base_counts']['single']['C']} and "
+        f"{OR['base_counts']['single']['M']} single-shot. Where both runs' answers on the 29 were graded, the oracle scores "
+        f"{ogs['oracle']:.3f} against {ogs['base']:.3f} ({ospan(ogs)}).",
+        "__OR_BAR_NOTE__": "A bar is one model's mean reward over the chosen questions. Solid plus blue hatch is the oracle "
+        "score, with the solid part the other run's score; where the oracle scored lower, solid is the oracle score and "
+        "solid plus orange hatch the other run's. The number is the oracle score, with its difference from the other run in "
+        "brackets. The second switch picks the run compared with: the single-shot Harbor run or the atlas-harness run, both "
+        "above. The scale is the same in every view.",
+        "__OR_NOTE__": "Change compares each square with the same model's single-shot answer to the same question. "
+        "Intervals resample whole papers. The marked six questions have their paper in the atlas harness's index; the "
+        "oracle's index holds the paper of all 35 and hides it on every one. "
+        f"{OR['sources']['S']} answers were handed in with the answer tool, {OR['sources']['J']} written as JSON in a reply, "
+        f"{OR['sources']['F']} forced when a trial reached the end of its budget, and {OR['sources']['X']} are not an answer "
+        f"object, {OR['counts']['R']} of them Claude Opus 5.5's refusals. Core answers right rise from {o_single_core} to "
+        f"{o_core} of 595 and passes fall from {OR['base_counts']['single']['P']} to {OR['counts']['P']}. Models asked "
+        f"{OR['queries']:.1f} queries and opened {OR['opens']:.2f} experiments per question on average; of the "
+        f"{o_matches:,} matches returned, {OR['labels']['close']} were labelled close, {OR['labels']['related']:,} related "
+        f"and {OR['labels']['distant']:,} distant. {WORDS[OR['over_cap']].capitalize()} graded answers ran over the "
+        "word cap and keep their reward. One trial per square; the run took "
+        f"{OR['minutes']} minutes at {OR['n_concurrent']} trials at a time, six trials stopped by a provider's rate limit "
+        "having been run again.",
+    }
+)
+
 # ---- page-wide caveat and footer
 e_se_all = [p["se"] for m in EF["models"] for p in m["points"]]
 assert min(e_se_all) >= 0.05 and max(e_se_all) <= 0.065
@@ -696,7 +768,10 @@ text.update(
         "<code>jobs/p2c-exp-simulation-harness-v1/</code>, with the comparison in "
         "<code>outputs/review/p2c_exp_simulation_harness_v1/</code> and the harness in <code>docs/atlas_harness.md</code>; "
         f"spend ${HN['solver'] + HN['judge']:.2f} (${HN['solver']:.2f} of solver calls and ${HN['judge']:.2f} of judging, "
-        "retried attempts not counted). Effort sweep: "
+        "retried attempts not counted). Experiment oracle: <code>jobs/m1-defs-oracle-v1/</code>, with the harness in "
+        "<code>docs/exp_oracle.md</code>; "
+        f"spend ${OR['solver'] + OR['judge']:.2f} (${OR['solver']:.2f} of solver calls and ${OR['judge']:.2f} of judging, "
+        "the one-question canary and rate-limited attempts not counted). Effort sweep: "
         f"<code>outputs/review/m1_bench_defs_effort/</code>; spend ${EF['spend_total']:.2f} for its 595 new trials, repeat "
         "grading passes included.",
     }
@@ -708,6 +783,7 @@ page = page.replace("/*EXAMPLES*/", (folder / "examples.json").read_text())
 page = page.replace("/*EFFORT*/", (folder / "effort.json").read_text())
 page = page.replace("/*HARBOR*/", (folder / "harbor.json").read_text())
 page = page.replace("/*HARNESS*/", (folder / "harness.json").read_text())
+page = page.replace("/*ORACLE*/", (folder / "oracle.json").read_text())
 for key, value in text.items():
     assert key in page, key
     page = page.replace(key, value)

@@ -78,7 +78,11 @@ def trial(folder):
     assert set(rewards) == set(KEYS) and result["exception_info"] is None, folder
     meta = result["agent_result"]["metadata"]
     gated = "answer_is_usable" in json.dumps(details["valid_answer"])
-    assert gated == (rewards["valid_answer"] == 0), folder
+    # a graded answer over the word cap also has valid_answer 0 (none in the single-shot run, two in the oracle's)
+    over_cap = not gated and any(
+        c["name"] == "within_word_cap" and c["value"] == 0 for c in details["valid_answer"].get("criteria", [])
+    )
+    assert gated == (rewards["valid_answer"] == 0) or over_cap, folder
     if gated:
         assert not any(rewards.values()), folder
         letter = "R" if meta.get("refusal") else "C" if meta.get("stop_reason") in CUT_OFF else "M"
@@ -92,6 +96,7 @@ def trial(folder):
         "task": result["task_name"].split("/", 1)[1],
         "model": info["name"].replace("/", "__"),
         "letter": letter,
+        "over_cap": over_cap,
         "rewards": rewards,
         "solver": result["agent_result"]["cost_usd"] or 0.0,
         "judge": sum(judge_usd(part) for part in details.values()),

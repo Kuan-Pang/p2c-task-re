@@ -173,6 +173,15 @@ details.bg pre.code { background: var(--bg); }
 .mkey { width: 14px; height: 14px; flex: none; }
 #eff td { white-space: nowrap; }
 #hnseg, #hnbarseg { align-self: flex-start; }
+#orseg { align-self: flex-start; }
+#orbars { display: block; min-width: 620px; width: 100%; max-width: 860px; height: auto; }
+#orbars text { font-family: var(--mono); font-size: 11.5px; fill: var(--ink2); }
+#orbars .mname { font-family: var(--sans); font-size: 12.5px; fill: var(--ink); }
+#orbars .val { font-size: 12px; fill: var(--ink); paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
+#orbars .row:hover .hit, #orbars .hit:focus-visible { fill: var(--ink); fill-opacity: 0.06; outline: none; }
+#orbars .hit { fill: transparent; }
+#orkey { min-height: 52px; align-content: flex-start; }
+@media (max-width: 760px) { #orkey { min-height: 128px; } }
 #hnbars { display: block; min-width: 620px; width: 100%; max-width: 860px; height: auto; }
 #hnbars text { font-family: var(--mono); font-size: 11.5px; fill: var(--ink2); }
 #hnbars .mname { font-family: var(--sans); font-size: 12.5px; fill: var(--ink); }
@@ -382,6 +391,29 @@ __HB_CAVEATS__
     <p class="note prose">__HN_NOTE__</p>
   </section>
 
+  <section class="part" id="oracle" aria-labelledby="h-or">
+    <div>
+      <div class="eyebrow">Experiment oracle · definitions-only questions · Harbor run · rewardkit grading · 17 models · 23 Nov 2026</div>
+      <h2 id="h-or">__OR_TITLE__</h2>
+      <p class="lede prose">__OR_LEDE__</p>
+    </div>
+    <h3 id="h-orbars">Mean reward by model, against a run without the oracle</h3>
+    <div class="effbar">
+      <div class="seg" id="orbarseg" role="group" aria-label="Which questions the bars average"></div>
+      <div class="seg" id="orbaseseg" role="group" aria-label="Which run the oracle is compared with"></div>
+    </div>
+    <div class="keyrow" id="orbarkey"></div>
+    <div class="scroll"><svg id="orbars" role="img" aria-labelledby="h-orbars"></svg></div>
+    <p class="note prose">__OR_BAR_NOTE__</p>
+    <h3>Every trial through the oracle</h3>
+    <p class="sub prose">Models are ranked by mean reward in this run; columns are in the same order as the first grid. Hover a square for its scores and what the model asked the oracle.</p>
+    <div class="seg" id="orseg" role="group" aria-label="What the squares show"></div>
+    <div class="keyrow" id="orkey"></div>
+    <div class="scroll"><svg id="orgrid" class="tgrid" role="img" aria-label="The 595 oracle trials by model and question: outcome, reward, or change in reward against the single-shot run"></svg></div>
+    <div class="famkey" id="orfam"></div>
+    <p class="note prose">__OR_NOTE__</p>
+  </section>
+
   <section class="part" id="effort" aria-labelledby="h-eff">
     <div>
       <div class="eyebrow">Effort sweep · four OpenAI models · five reasoning levels · definitions-only questions · in-process grader · 20 Nov 2026</div>
@@ -435,6 +467,7 @@ const EX = /*EXAMPLES*/;
 const EF = /*EFFORT*/;
 const HB = /*HARBOR*/;
 const HN = /*HARNESS*/;
+const OR = /*ORACLE*/;
 const NS = "http://www.w3.org/2000/svg";
 const OUT = {
   P: "Passed", J: "Right answer, reasoning under the bar", W: "Wrong answer",
@@ -1110,6 +1143,228 @@ const arrow = (a, b) => {
   }
   draw("outcome");
   const fk = document.getElementById("hnfam");
+  for (const f of [...new Set(q.map((x) => x.fam))]) {
+    const s = h("span");
+    s.appendChild(h("b", "", f));
+    s.appendChild(document.createTextNode(" " + D.famname[f] + " (" + q.filter((x) => x.fam === f).length + ")"));
+    fk.appendChild(s);
+  }
+})();
+// ---- oracle: one bar per model against single-shot or the atlas harness, solid up to the lower of the two means
+(function () {
+  const svg = document.getElementById("orbars"), seg = document.getElementById("orbarseg"), bseg = document.getElementById("orbaseseg"), key = document.getElementById("orbarkey"), tip = document.getElementById("tip");
+  const SETS = [["all", "All 35 questions", () => true], ["in", "6 with their paper in the atlas", (i) => OR.in_atlas[i]], ["out", "Other 29", (i) => !OR.in_atlas[i]]];
+  const BASES = [["single", "Single-shot", HB.cells], ["atlas", "Atlas harness", HN.cells]];
+  const signed = (v) => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(3);
+  const hatch = (id, hue, angle) => {
+    const p = el("pattern", { id: id, width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(" + angle + ")" });
+    p.appendChild(el("rect", { width: 6, height: 6, fill: hue, "fill-opacity": 0.22 }));
+    p.appendChild(el("rect", { width: 2.4, height: 6, fill: hue }));
+    return p;
+  };
+  const rowsFor = (keep, cells) => OR.models.map((m) => {
+    let base = 0, oracle = 0, n = 0;
+    OR.in_atlas.forEach((_, i) => {
+      if (!keep(i)) return;
+      base += cells[m.id][i][1];
+      oracle += OR.cells[m.id][i][1];
+      n++;
+    });
+    return { name: m.name, base: base / n, oracle: oracle / n, change: (oracle - base) / n };
+  });
+  const top = Math.max(...SETS.flatMap(([, , keep]) => BASES.flatMap(([, , cells]) => rowsFor(keep, cells).flatMap((x) => [x.base, x.oracle]))));
+  const MAX = Math.ceil(top * 10) / 10, LW = 150, PW = 560, RH = 26, BH = 16, TOP = 26, RW = 130;
+  const X = (v) => LW + (v / MAX) * PW;
+  const bar = (x0, x1, y, fill, round) => {
+    const w = Math.max(0, x1 - x0), k = round ? Math.min(4, w) : 0;
+    return el("path", { d: "M" + x0 + "," + y + "h" + (w - k) + "q" + k + ",0 " + k + "," + k + "v" + (BH - 2 * k) + "q0," + k + " -" + k + "," + k + "h-" + (w - k) + "z", fill: fill });
+  };
+  let which = "all", base = "single";
+  function drawKey() {
+    key.textContent = "";
+    const other = BASES.find((x) => x[0] === base)[1].toLowerCase();
+    for (const [fill, angle, label] of [["var(--pass)", null, "Reached by both runs"], ["var(--pass)", 45, "Added by the oracle"], ["var(--refused)", -45, "Lost against " + other]]) {
+      const k = h("span", "key"), sw = el("svg", { class: "bsw", viewBox: "0 0 26 13", "aria-hidden": "true" });
+      if (angle !== null) sw.appendChild(hatch("ork" + angle, fill, angle));
+      sw.appendChild(el("rect", { width: 26, height: 13, rx: 2, fill: angle === null ? fill : "url(#ork" + angle + ")" }));
+      k.appendChild(sw);
+      k.appendChild(document.createTextNode(label));
+      key.appendChild(k);
+    }
+  }
+  function draw() {
+    const keep = SETS.find((x) => x[0] === which)[2], [, bname, cells] = BASES.find((x) => x[0] === base);
+    const rows = rowsFor(keep, cells).sort((a, b) => b.oracle - a.oracle);
+    const H = TOP + rows.length * RH + 6;
+    svg.textContent = "";
+    svg.setAttribute("viewBox", "0 0 " + (LW + PW + RW) + " " + H);
+    svg.appendChild(hatch("orgain", "var(--pass)", 45));
+    svg.appendChild(hatch("orloss", "var(--refused)", -45));
+    for (let t = 0; t <= Math.round(MAX * 10); t += 2) {
+      svg.appendChild(el("line", { x1: X(t / 10), x2: X(t / 10), y1: TOP - 6, y2: H - 4, class: "grid-line" }));
+      svg.appendChild(el("text", { x: X(t / 10), y: 12, "text-anchor": "middle" }, (t / 10).toFixed(1)));
+    }
+    rows.forEach((m, r) => {
+      const y = TOP + r * RH + (RH - BH) / 2, g = el("g", { class: "row" });
+      const lo = Math.min(m.base, m.oracle), hi = Math.max(m.base, m.oracle), differs = X(hi) - X(lo) > 2.5;
+      const label = m.name + ": " + bname.toLowerCase() + " " + m.base.toFixed(3) + ", oracle " + m.oracle.toFixed(3) + ", change " + signed(m.change);
+      g.appendChild(el("text", { x: LW - 12, y: y + 12, "text-anchor": "end", class: "mname" }, m.name));
+      g.appendChild(bar(X(0), X(lo), y, "var(--pass)", !differs));
+      if (differs) g.appendChild(bar(X(lo) + 2, X(hi), y, "url(#" + (m.change > 0 ? "orgain" : "orloss") + ")", true));
+      g.appendChild(el("text", { x: X(hi) + 8, y: y + 12, class: "val" }, m.oracle.toFixed(3) + " (" + signed(m.change) + ")"));
+      const hit = el("rect", { x: 0, y: y - (RH - BH) / 2, width: LW + PW + RW, height: RH, class: "hit", tabindex: 0, role: "img", "aria-label": label });
+      const show = (px, py) => {
+        tip.textContent = "";
+        tip.appendChild(h("div", "t1", m.name));
+        tip.appendChild(h("div", "t2", bname.toLowerCase() + " " + m.base.toFixed(3) + " · oracle " + m.oracle.toFixed(3)));
+        tip.appendChild(h("div", "t2", "change " + signed(m.change)));
+        tip.hidden = false;
+        tip.style.left = Math.max(8, Math.min(px + 14, window.innerWidth - tip.offsetWidth - 8)) + "px";
+        tip.style.top = Math.max(8, Math.min(py + 14, window.innerHeight - tip.offsetHeight - 8)) + "px";
+      };
+      hit.addEventListener("pointermove", (e) => show(e.clientX, e.clientY));
+      hit.addEventListener("pointerleave", () => (tip.hidden = true));
+      hit.addEventListener("focus", () => {
+        const b = hit.getBoundingClientRect();
+        show(b.left + b.width / 2, b.top);
+      });
+      hit.addEventListener("blur", () => (tip.hidden = true));
+      g.appendChild(hit);
+      svg.appendChild(g);
+    });
+    for (const b of seg.children) b.setAttribute("aria-pressed", String(b.dataset.set === which));
+    for (const b of bseg.children) b.setAttribute("aria-pressed", String(b.dataset.base === base));
+    drawKey();
+  }
+  for (const [id, label] of SETS) {
+    const b = h("button", "", label);
+    b.type = "button";
+    b.dataset.set = id;
+    b.addEventListener("click", () => { which = id; draw(); });
+    seg.appendChild(b);
+  }
+  for (const [id, label] of BASES) {
+    const b = h("button", "", "vs " + label.toLowerCase());
+    b.type = "button";
+    b.dataset.base = id;
+    b.addEventListener("click", () => { base = id; draw(); });
+    bseg.appendChild(b);
+  }
+  draw();
+})();
+
+// ---- oracle: one square per model and question, shown as outcome, reward or change against single-shot
+(function () {
+  const svg = document.getElementById("orgrid"), tip = document.getElementById("tip"), key = document.getElementById("orkey"), seg = document.getElementById("orseg");
+  const models = OR.models.slice().sort((a, b) => b.mean - a.mean), q = D.questions;
+  const LW = 150, CW = 20, S = 18, RH = 22, GAP = 12, TOP = 48, RW = 172;
+  const SOURCE = { S: "handed in with submit_answer", J: "written as JSON in a reply", F: "forced at the end of the budget", X: "no answer object handed in" };
+  const minus = (v, d) => (v > 0 ? "+" : "") + v.toFixed(d).replace("-", "−");
+  const mix = (hue, v) => "color-mix(in oklab, " + hue + " " + Math.round(100 * Math.min(1, Math.abs(v))) + "%, var(--panel))";
+  const rewardFill = (v) => mix("var(--pass)", v), changeFill = (v) => mix(v < 0 ? "var(--refused)" : "var(--pass)", v);
+  function draw(view) {
+    svg.textContent = "";
+    key.textContent = "";
+    const fams = [];
+    let x = LW;
+    const xs = q.map((item, i) => {
+      if (i && q[i - 1].fam !== item.fam) x += GAP;
+      if (!fams.length || fams[fams.length - 1].fam !== item.fam) fams.push({ fam: item.fam, x0: x, n: 0 });
+      fams[fams.length - 1].n++;
+      const here = x;
+      x += CW;
+      return here;
+    });
+    svg.setAttribute("viewBox", "0 0 " + (x + RW) + " " + (TOP + models.length * RH + 6));
+    for (const f of fams) {
+      const w = f.n * CW - 2;
+      svg.appendChild(el("rect", { x: f.x0, y: 30, width: w, height: 3, rx: 1.5, class: "fambar" }));
+      svg.appendChild(el("text", { x: f.x0 + w / 2, y: 22, "text-anchor": "middle", class: "fam" }, f.n > 2 ? f.fam + " · " + f.n : f.fam));
+    }
+    OR.in_atlas.forEach((inside, i) => {
+      if (inside) svg.appendChild(el("path", { d: "M" + (xs[i] + 4) + ",37h10l-5,7z", class: "mark" }));
+    });
+    for (const [dx, label] of [[44, "Passed"], [100, "Mean"], [162, "Change"]]) svg.appendChild(el("text", { x: x + dx, y: 22, "text-anchor": "end", class: "hdr" }, label));
+    models.forEach((m, r) => {
+      const y = TOP + r * RH;
+      svg.appendChild(el("text", { x: LW - 12, y: y + 13, "text-anchor": "end", class: "mname" }, m.name));
+      OR.cells[m.id].forEach((c, i) => {
+        const o = c[0], was = HB.cells[m.id][i], change = c[1] - was[1], mid = { x: xs[i] + 9, "text-anchor": "middle" };
+        const a = { x: xs[i], y: y, width: S, height: S, rx: 2, class: "cell" };
+        const bare = { stroke: "var(--line)", "stroke-width": 1, x: xs[i] + 0.5, y: y + 0.5, width: S - 1, height: S - 1 };
+        if (view === "outcome") {
+          if (o === "W") Object.assign(a, { fill: "transparent", stroke: "var(--wrong)", "stroke-width": 1.2, x: xs[i] + 0.6, y: y + 0.6, width: S - 1.2, height: S - 1.2 });
+          else a.fill = cssVar[o];
+        } else Object.assign(a, bare, { fill: view === "reward" ? rewardFill(c[1]) : changeFill(change) });
+        const rect = el("rect", a);
+        rect.appendChild(el("title", {}, m.name + " · " + q[i].id + " · " + OUT[o] + " · reward " + c[1].toFixed(2) + ", single-shot " + was[1].toFixed(2)));
+        rect.addEventListener("pointermove", (e) => show(e, m, i, c, was, change));
+        rect.addEventListener("pointerleave", () => (tip.hidden = true));
+        svg.appendChild(rect);
+        if (view === "outcome" && "RCM".includes(o)) svg.appendChild(el("text", { ...mid, y: y + 12.5, class: "glyph" }, o));
+        if (view === "outcome" && o === "W") svg.appendChild(el("text", { ...mid, y: y + 13, class: "glyphW" }, "×"));
+        if (view !== "outcome" && "RCM".includes(o)) svg.appendChild(el("text", { ...mid, y: y + 12.5, class: "glyphZ" }, o));
+      });
+      svg.appendChild(el("text", { x: x + 44, y: y + 13, "text-anchor": "end", class: "val" }, m.passed + "/" + q.length));
+      svg.appendChild(el("text", { x: x + 100, y: y + 13, "text-anchor": "end", class: "val" }, m.mean.toFixed(3)));
+      svg.appendChild(el("text", { x: x + 162, y: y + 13, "text-anchor": "end", class: "val" }, minus(m.mean - m.single, 3)));
+    });
+    const item = (node, label, strong) => {
+      const s = h("span", "key");
+      if (node) s.appendChild(node);
+      s.appendChild(document.createTextNode(label));
+      if (strong !== undefined) s.appendChild(h("b", "", strong));
+      key.appendChild(s);
+    };
+    const scale = (low, css, high) => {
+      const s = h("span", "key"), n = h("span", "ramp");
+      n.style.background = css;
+      s.style.whiteSpace = "normal";
+      s.appendChild(document.createTextNode(low));
+      s.appendChild(n);
+      s.appendChild(document.createTextNode(high));
+      key.appendChild(s);
+    };
+    if (view === "outcome") for (const k of ORDER) item(h("span", "sw " + k, k === "W" ? "×" : k === "P" || k === "J" ? "" : k), OUT[k] + " ", String(OR.counts[k] || 0));
+    else if (view === "reward") {
+      scale("reward 0", "linear-gradient(to right in oklab, var(--panel), var(--pass))", "1");
+      item(null, "R refused, C cut off, M malformed");
+    } else {
+      scale("−1 lower than single-shot", "linear-gradient(to right in oklab, var(--refused), var(--panel), var(--pass))", "+1 higher; the middle is no change");
+      item(null, "R refused, C cut off, M malformed in this run");
+    }
+    const tri = el("svg", { class: "mkey", viewBox: "0 0 14 14", "aria-hidden": "true" });
+    tri.appendChild(el("path", { d: "M2,4h10l-5,7z", fill: "currentColor" }));
+    item(tri, "paper in the atlas-harness index (6 questions; hidden from the oracle)");
+    for (const b of seg.children) b.setAttribute("aria-pressed", String(b.dataset.view === view));
+  }
+  function show(e, m, i, c, was, change) {
+    tip.textContent = "";
+    tip.appendChild(h("div", "t1", m.name));
+    tip.appendChild(h("div", "t2", q[i].id));
+    tip.appendChild(h("div", "", D.famname[q[i].fam] + " · " + OUT[c[0]]));
+    tip.appendChild(h("div", "t2", "reward " + c[1].toFixed(2) + " · core " + c[2].toFixed(2) + " · rationale " + c[3].toFixed(2)));
+    tip.appendChild(h("div", "t2", "single-shot " + was[1].toFixed(2) + " (" + OUT[was[0]] + ") · change " + minus(change, 2)));
+    tip.appendChild(h("div", "t2", "atlas harness " + HN.cells[m.id][i][1].toFixed(2) + " (" + OUT[HN.cells[m.id][i][0]] + ")"));
+    tip.appendChild(h("div", "", c[4] + (c[4] === 1 ? " query, " : " queries, ") + c[5] + (c[5] === 1 ? " open; " : " opens; ") + SOURCE[c[6]]));
+    tip.hidden = false;
+    const pad = 14, w = tip.offsetWidth, hh = tip.offsetHeight;
+    let left = e.clientX + pad, top = e.clientY + pad;
+    if (left + w > window.innerWidth - 8) left = e.clientX - w - pad;
+    if (top + hh > window.innerHeight - 8) top = e.clientY - hh - pad;
+    tip.style.left = Math.max(8, left) + "px";
+    tip.style.top = Math.max(8, top) + "px";
+  }
+  for (const [view, label] of [["outcome", "Outcome"], ["reward", "Reward"], ["change", "Change"]]) {
+    const b = h("button", "", label);
+    b.type = "button";
+    b.id = "or-" + view;
+    b.dataset.view = view;
+    b.addEventListener("click", () => draw(view));
+    seg.appendChild(b);
+  }
+  draw("outcome");
+  const fk = document.getElementById("orfam");
   for (const f of [...new Set(q.map((x) => x.fam))]) {
     const s = h("span");
     s.appendChild(h("b", "", f));
