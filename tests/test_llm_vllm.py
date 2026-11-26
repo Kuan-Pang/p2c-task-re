@@ -227,8 +227,8 @@ def test_harbor_names_the_local_model_apart_from_openrouters():
         model=MODEL,
         effort="xhigh",
         max_tokens=128000,
-        price_per_mtok=Price(input=0, output=0),
-    )  # configs/models/bench_local.yaml
+        price_per_mtok=Price(input=0.425, output=2.55),
+    )  # configs/models/bench_local.yaml: the market rate, bench.yaml's
     assert harbor_agent.harbor_name(local) == f"vllm/{MODEL}"
     routed = harbor_agent.solver_spec("openrouter/qwen/qwen3.8-27b")
     assert (routed.provider, routed.model, routed.effort) == ("openrouter", "qwen/qwen3.8-27b", "high")

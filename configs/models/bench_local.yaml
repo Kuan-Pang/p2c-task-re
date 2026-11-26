@@ -7,11 +7,13 @@
 # same weights (qwen/qwen3.8-27b, bench.yaml): the two are separate solvers and Harbor groups them apart.
 # Effort xhigh is Qwen3.8's own default; it also takes low, medium and none (thinking off), and refuses high
 # and max (llm.VLLM_EFFORTS). The output cap is 128,000 tokens like bench.yaml's; prompt and reply together
-# must fit the server's 262,144-token context. Price 0: the server costs no API money (it holds 2 A100s).
+# must fit the server's 262,144-token context. The price is the market rate for the same weights, so that
+# costs compare with API solvers: bench.yaml's qwen/qwen3.8-27b, what its pinned OpenRouter host billed on
+# 2026-11-20 (the server itself bills nothing; it holds 2 A100s). Jobs before 2026-11-23 recorded a price of 0.
 defaults:
   - default
   - _self_
 
 roles:
   bench:
-    - {provider: vllm, model: Qwen/Qwen3.8-27B, effort: xhigh, max_tokens: 128000, price_per_mtok: {input: 0.0, output: 0.0}}
+    - {provider: vllm, model: Qwen/Qwen3.8-27B, effort: xhigh, max_tokens: 128000, price_per_mtok: {input: 0.425, output: 2.55}}
