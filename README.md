@@ -218,6 +218,7 @@ src/p2c_task_re/      cli.py → config.py (schema) → run.py (stage order, can
   atlas/              the atlas harness: build (index), store (read-only reader), config (profiles), view
                       (leakage rules), tools (the eight actions), episode (the tool loop)
   harbor_atlas_agent.py  AtlasAgent, the Harbor agent that runs the loop (docs/atlas_harness.md)
+  exp_oracle/         the experiment-oracle harness, a separate arm: OracleAgent, its tools (docs/exp_oracle.md)
 examples/tasks/       three hand-built tasks (F2 forward, F4 backward, F5); see its README
 tests/                offline tests and fixtures; tests/live/ calls real APIs or reads /lfs
 docs/                 task_format.md (task + grading contract), pipeline.md (M1 stage contract),

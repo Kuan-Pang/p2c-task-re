@@ -1,0 +1,42 @@
+# The gap20 evaluation (outputs/datasets/m1_atlas_gap20_defs_oracle): m1_eval_ext with the gap20 companion blocklist
+# (built from outputs/exp_oracle/gap20_hand_list.md by python -m p2c_task_re.exp_oracle.companions --hand-list).
+# Oracle profile (docs/experiment_oracle_plan.md). Schema and defaults: src/p2c_task_re/exp_oracle/config.py
+# (OracleProfile); unknown keys are refused, and so is a value of another type than the key's.
+#
+#   uv run python -m p2c_task_re.exp_oracle.config configs/exp_oracle/gap20_eval_ext.yaml      # validate and print, resolved
+name: gap20-eval-ext
+index: outputs/atlas/p2c_v2_ext_r2      # folder holding atlas.sqlite + manifest.json
+index_id: 8e9286ecfb053e0b              # when set, a mismatch with the manifest refuses to start
+leakage:                                # read and applied as the atlas harness's (atlas/config.py Leakage)
+  rules: [source_paper, blocklist]
+  blocklist_path: outputs/exp_oracle/gap20_companions_ext.json
+                                        # JSON {task_id: [row_id, ...]}; the blocklist rule hides those
+                                        # rows and every experiment one of them ends in
+  undated: keep                         # dated rule: keep | drop papers whose DOI carries no date
+  outcomes: revealable                  # the oracle shows outcomes; hidden is refused
+  end_state_experiments: show
+  hide_paper_identity: true             # ignored: the oracle never shows a title, DOI or paper handle
+  audit: true                           # count rows of the question's own paper in every observation
+oracle:
+  k: 2                                  # matches per query, one per paper (1 to 3)
+  carrier_keys: [biologic|ANTI-CD3E, biologic|ANTI-CD28, biologic|IL2, compound|dmso]
+                                        # as a record's extra keys these say how cells were kept, not what
+                                        # was tested: listed as background, they do not make "same" into
+                                        # "contains". Named in a query beside another agent they
+                                        # are background too; named alone they are matched on. IL2
+                                        # only in T-cell culture or beside anti-CD3/anti-CD28.
+budgets:
+  max_calls: 6                          # query_experiment + open_experiment; errors and submit_answer free
+  max_turns: 10                         # replies, the final one included
+  max_result_chars: 6000                # per observation, after JSON encoding (at least 2000)
+  max_total_tokens: 600000              # a safety stop
+  max_usd: 5.0                          # a safety stop
+  deadline_sec: 5400                    # a safety stop: a trial that reaches it is answered and graded
+  final_answer_reserve_sec: 600         # the loop stops acting this long before the deadline
+answer:
+  max_invalid: 2                        # invalid submit_answer calls refused before the next is taken as is
+  nudges: 1                             # "no tool call and no valid answer" reminders per episode
+audit_fault: true                       # an observation with a row the audit holds back (the question's own
+                                        # paper, a row the View hides, or the task's blocklist rows and what
+                                        # they end in) is never sent: the trial fails with OracleHarnessError
+                                        # (not graded)

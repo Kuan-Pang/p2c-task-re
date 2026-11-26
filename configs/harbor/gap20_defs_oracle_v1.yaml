@@ -1,0 +1,717 @@
+# Harbor job config written by `python -m p2c_task_re.harbor_job` (docs/harbor_native.md).
+#   uv run harbor run -c configs/harbor/gap20_defs_oracle_v1.yaml -y
+job_name: gap20-defs-oracle-v1
+jobs_dir: jobs
+n_attempts: 1
+n_concurrent_trials: 160
+retry:
+  max_retries: 2
+  include_exceptions:
+  - ApiError
+  - RewardFileNotFoundError
+  wait_multiplier: 2.0
+  min_wait_sec: 5.0
+  max_wait_sec: 60.0
+override_error_policy:
+  ApiError:
+    should_grade: false
+  RewardFileNotFoundError:
+    should_retry: true
+  OracleHarnessError:
+    should_retry: false
+    should_grade: false
+    has_valid_reward: false
+  OracleTimeLimit:
+    should_retry: false
+    should_grade: false
+    has_valid_reward: false
+environment:
+  import_path: p2c_task_re.harbor_env:LocalEnvironment
+  kwargs:
+    max_graders: 24        # added by hand, as in m1-defs-oracle-v1: the judge's load stays bounded
+verifier:
+  env:                     # added by hand: one of the three votes at a time
+    REWARDKIT_MAX_CONCURRENT_LLM: '1'
+agents:
+- name: p2c-exp-oracle
+  import_path: p2c_task_re.exp_oracle.agent:OracleAgent
+  model_name: anthropic/claude-opus-5-5
+  kwargs:
+    reasoning_effort: high
+    oracle:
+      name: gap20-eval-ext
+      index: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/atlas/p2c_v2_ext_r2
+      index_id: 8e9286ecfb053e0b
+      leakage:
+        rules:
+        - source_paper
+        - blocklist
+        blocklist_path: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/exp_oracle/gap20_companions_ext.json
+        undated: keep
+        outcomes: revealable
+        end_state_experiments: show
+        hide_paper_identity: true
+        audit: true
+      oracle:
+        k: 2
+        carrier_keys:
+        - biologic|ANTI-CD3E
+        - biologic|ANTI-CD28
+        - biologic|IL2
+        - compound|dmso
+      budgets:
+        max_calls: 6
+        max_turns: 10
+        max_result_chars: 6000
+        max_total_tokens: 600000
+        max_usd: 5.0
+        deadline_sec: 5400.0
+        final_answer_reserve_sec: 600.0
+      answer:
+        max_invalid: 2
+        nudges: 1
+      audit_fault: true
+      split_before: null
+  override_timeout_sec: 5700.0
+- name: p2c-exp-oracle
+  import_path: p2c_task_re.exp_oracle.agent:OracleAgent
+  model_name: anthropic/claude-opus-5
+  kwargs:
+    reasoning_effort: high
+    oracle:
+      name: gap20-eval-ext
+      index: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/atlas/p2c_v2_ext_r2
+      index_id: 8e9286ecfb053e0b
+      leakage:
+        rules:
+        - source_paper
+        - blocklist
+        blocklist_path: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/exp_oracle/gap20_companions_ext.json
+        undated: keep
+        outcomes: revealable
+        end_state_experiments: show
+        hide_paper_identity: true
+        audit: true
+      oracle:
+        k: 2
+        carrier_keys:
+        - biologic|ANTI-CD3E
+        - biologic|ANTI-CD28
+        - biologic|IL2
+        - compound|dmso
+      budgets:
+        max_calls: 6
+        max_turns: 10
+        max_result_chars: 6000
+        max_total_tokens: 600000
+        max_usd: 5.0
+        deadline_sec: 5400.0
+        final_answer_reserve_sec: 600.0
+      answer:
+        max_invalid: 2
+        nudges: 1
+      audit_fault: true
+      split_before: null
+  override_timeout_sec: 5700.0
+- name: p2c-exp-oracle
+  import_path: p2c_task_re.exp_oracle.agent:OracleAgent
+  model_name: anthropic/claude-sonnet-5-5
+  kwargs:
+    reasoning_effort: high
+    oracle:
+      name: gap20-eval-ext
+      index: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/atlas/p2c_v2_ext_r2
+      index_id: 8e9286ecfb053e0b
+      leakage:
+        rules:
+        - source_paper
+        - blocklist
+        blocklist_path: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/exp_oracle/gap20_companions_ext.json
+        undated: keep
+        outcomes: revealable
+        end_state_experiments: show
+        hide_paper_identity: true
+        audit: true
+      oracle:
+        k: 2
+        carrier_keys:
+        - biologic|ANTI-CD3E
+        - biologic|ANTI-CD28
+        - biologic|IL2
+        - compound|dmso
+      budgets:
+        max_calls: 6
+        max_turns: 10
+        max_result_chars: 6000
+        max_total_tokens: 600000
+        max_usd: 5.0
+        deadline_sec: 5400.0
+        final_answer_reserve_sec: 600.0
+      answer:
+        max_invalid: 2
+        nudges: 1
+      audit_fault: true
+      split_before: null
+  override_timeout_sec: 5700.0
+- name: p2c-exp-oracle
+  import_path: p2c_task_re.exp_oracle.agent:OracleAgent
+  model_name: anthropic/claude-haiku-5-5
+  kwargs:
+    reasoning_effort: high
+    oracle:
+      name: gap20-eval-ext
+      index: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/atlas/p2c_v2_ext_r2
+      index_id: 8e9286ecfb053e0b
+      leakage:
+        rules:
+        - source_paper
+        - blocklist
+        blocklist_path: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/exp_oracle/gap20_companions_ext.json
+        undated: keep
+        outcomes: revealable
+        end_state_experiments: show
+        hide_paper_identity: true
+        audit: true
+      oracle:
+        k: 2
+        carrier_keys:
+        - biologic|ANTI-CD3E
+        - biologic|ANTI-CD28
+        - biologic|IL2
+        - compound|dmso
+      budgets:
+        max_calls: 6
+        max_turns: 10
+        max_result_chars: 6000
+        max_total_tokens: 600000
+        max_usd: 5.0
+        deadline_sec: 5400.0
+        final_answer_reserve_sec: 600.0
+      answer:
+        max_invalid: 2
+        nudges: 1
+      audit_fault: true
+      split_before: null
+  override_timeout_sec: 5700.0
+- name: p2c-exp-oracle
+  import_path: p2c_task_re.exp_oracle.agent:OracleAgent
+  model_name: openai/gpt-6.1-sol
+  kwargs:
+    reasoning_effort: high
+    oracle:
+      name: gap20-eval-ext
+      index: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/atlas/p2c_v2_ext_r2
+      index_id: 8e9286ecfb053e0b
+      leakage:
+        rules:
+        - source_paper
+        - blocklist
+        blocklist_path: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/exp_oracle/gap20_companions_ext.json
+        undated: keep
+        outcomes: revealable
+        end_state_experiments: show
+        hide_paper_identity: true
+        audit: true
+      oracle:
+        k: 2
+        carrier_keys:
+        - biologic|ANTI-CD3E
+        - biologic|ANTI-CD28
+        - biologic|IL2
+        - compound|dmso
+      budgets:
+        max_calls: 6
+        max_turns: 10
+        max_result_chars: 6000
+        max_total_tokens: 600000
+        max_usd: 5.0
+        deadline_sec: 5400.0
+        final_answer_reserve_sec: 600.0
+      answer:
+        max_invalid: 2
+        nudges: 1
+      audit_fault: true
+      split_before: null
+  override_timeout_sec: 5700.0
+- name: p2c-exp-oracle
+  import_path: p2c_task_re.exp_oracle.agent:OracleAgent
+  model_name: openai/gpt-6.2-astra
+  kwargs:
+    reasoning_effort: high
+    oracle:
+      name: gap20-eval-ext
+      index: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/atlas/p2c_v2_ext_r2
+      index_id: 8e9286ecfb053e0b
+      leakage:
+        rules:
+        - source_paper
+        - blocklist
+        blocklist_path: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/exp_oracle/gap20_companions_ext.json
+        undated: keep
+        outcomes: revealable
+        end_state_experiments: show
+        hide_paper_identity: true
+        audit: true
+      oracle:
+        k: 2
+        carrier_keys:
+        - biologic|ANTI-CD3E
+        - biologic|ANTI-CD28
+        - biologic|IL2
+        - compound|dmso
+      budgets:
+        max_calls: 6
+        max_turns: 10
+        max_result_chars: 6000
+        max_total_tokens: 600000
+        max_usd: 5.0
+        deadline_sec: 5400.0
+        final_answer_reserve_sec: 600.0
+      answer:
+        max_invalid: 2
+        nudges: 1
+      audit_fault: true
+      split_before: null
+  override_timeout_sec: 5700.0
+- name: p2c-exp-oracle
+  import_path: p2c_task_re.exp_oracle.agent:OracleAgent
+  model_name: openai/gpt-6.1-terra
+  kwargs:
+    reasoning_effort: high
+    oracle:
+      name: gap20-eval-ext
+      index: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/atlas/p2c_v2_ext_r2
+      index_id: 8e9286ecfb053e0b
+      leakage:
+        rules:
+        - source_paper
+        - blocklist
+        blocklist_path: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/exp_oracle/gap20_companions_ext.json
+        undated: keep
+        outcomes: revealable
+        end_state_experiments: show
+        hide_paper_identity: true
+        audit: true
+      oracle:
+        k: 2
+        carrier_keys:
+        - biologic|ANTI-CD3E
+        - biologic|ANTI-CD28
+        - biologic|IL2
+        - compound|dmso
+      budgets:
+        max_calls: 6
+        max_turns: 10
+        max_result_chars: 6000
+        max_total_tokens: 600000
+        max_usd: 5.0
+        deadline_sec: 5400.0
+        final_answer_reserve_sec: 600.0
+      answer:
+        max_invalid: 2
+        nudges: 1
+      audit_fault: true
+      split_before: null
+  override_timeout_sec: 5700.0
+- name: p2c-exp-oracle
+  import_path: p2c_task_re.exp_oracle.agent:OracleAgent
+  model_name: openai/gpt-6-luna
+  kwargs:
+    reasoning_effort: high
+    oracle:
+      name: gap20-eval-ext
+      index: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/atlas/p2c_v2_ext_r2
+      index_id: 8e9286ecfb053e0b
+      leakage:
+        rules:
+        - source_paper
+        - blocklist
+        blocklist_path: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/exp_oracle/gap20_companions_ext.json
+        undated: keep
+        outcomes: revealable
+        end_state_experiments: show
+        hide_paper_identity: true
+        audit: true
+      oracle:
+        k: 2
+        carrier_keys:
+        - biologic|ANTI-CD3E
+        - biologic|ANTI-CD28
+        - biologic|IL2
+        - compound|dmso
+      budgets:
+        max_calls: 6
+        max_turns: 10
+        max_result_chars: 6000
+        max_total_tokens: 600000
+        max_usd: 5.0
+        deadline_sec: 5400.0
+        final_answer_reserve_sec: 600.0
+      answer:
+        max_invalid: 2
+        nudges: 1
+      audit_fault: true
+      split_before: null
+  override_timeout_sec: 5700.0
+- name: p2c-exp-oracle
+  import_path: p2c_task_re.exp_oracle.agent:OracleAgent
+  model_name: gemini/gemini-4-carbon
+  kwargs:
+    reasoning_effort: high
+    oracle:
+      name: gap20-eval-ext
+      index: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/atlas/p2c_v2_ext_r2
+      index_id: 8e9286ecfb053e0b
+      leakage:
+        rules:
+        - source_paper
+        - blocklist
+        blocklist_path: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/exp_oracle/gap20_companions_ext.json
+        undated: keep
+        outcomes: revealable
+        end_state_experiments: show
+        hide_paper_identity: true
+        audit: true
+      oracle:
+        k: 2
+        carrier_keys:
+        - biologic|ANTI-CD3E
+        - biologic|ANTI-CD28
+        - biologic|IL2
+        - compound|dmso
+      budgets:
+        max_calls: 6
+        max_turns: 10
+        max_result_chars: 6000
+        max_total_tokens: 600000
+        max_usd: 5.0
+        deadline_sec: 5400.0
+        final_answer_reserve_sec: 600.0
+      answer:
+        max_invalid: 2
+        nudges: 1
+      audit_fault: true
+      split_before: null
+  override_timeout_sec: 5700.0
+- name: p2c-exp-oracle
+  import_path: p2c_task_re.exp_oracle.agent:OracleAgent
+  model_name: gemini/gemini-4-argon
+  kwargs:
+    reasoning_effort: high
+    oracle:
+      name: gap20-eval-ext
+      index: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/atlas/p2c_v2_ext_r2
+      index_id: 8e9286ecfb053e0b
+      leakage:
+        rules:
+        - source_paper
+        - blocklist
+        blocklist_path: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/exp_oracle/gap20_companions_ext.json
+        undated: keep
+        outcomes: revealable
+        end_state_experiments: show
+        hide_paper_identity: true
+        audit: true
+      oracle:
+        k: 2
+        carrier_keys:
+        - biologic|ANTI-CD3E
+        - biologic|ANTI-CD28
+        - biologic|IL2
+        - compound|dmso
+      budgets:
+        max_calls: 6
+        max_turns: 10
+        max_result_chars: 6000
+        max_total_tokens: 600000
+        max_usd: 5.0
+        deadline_sec: 5400.0
+        final_answer_reserve_sec: 600.0
+      answer:
+        max_invalid: 2
+        nudges: 1
+      audit_fault: true
+      split_before: null
+  override_timeout_sec: 5700.0
+- name: p2c-exp-oracle
+  import_path: p2c_task_re.exp_oracle.agent:OracleAgent
+  model_name: gemini/gemini-4-hydrogen
+  kwargs:
+    reasoning_effort: high
+    oracle:
+      name: gap20-eval-ext
+      index: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/atlas/p2c_v2_ext_r2
+      index_id: 8e9286ecfb053e0b
+      leakage:
+        rules:
+        - source_paper
+        - blocklist
+        blocklist_path: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/exp_oracle/gap20_companions_ext.json
+        undated: keep
+        outcomes: revealable
+        end_state_experiments: show
+        hide_paper_identity: true
+        audit: true
+      oracle:
+        k: 2
+        carrier_keys:
+        - biologic|ANTI-CD3E
+        - biologic|ANTI-CD28
+        - biologic|IL2
+        - compound|dmso
+      budgets:
+        max_calls: 6
+        max_turns: 10
+        max_result_chars: 6000
+        max_total_tokens: 600000
+        max_usd: 5.0
+        deadline_sec: 5400.0
+        final_answer_reserve_sec: 600.0
+      answer:
+        max_invalid: 2
+        nudges: 1
+      audit_fault: true
+      split_before: null
+  override_timeout_sec: 5700.0
+- name: p2c-exp-oracle
+  import_path: p2c_task_re.exp_oracle.agent:OracleAgent
+  model_name: gemini/gemini-4-neon
+  kwargs:
+    reasoning_effort: high
+    oracle:
+      name: gap20-eval-ext
+      index: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/atlas/p2c_v2_ext_r2
+      index_id: 8e9286ecfb053e0b
+      leakage:
+        rules:
+        - source_paper
+        - blocklist
+        blocklist_path: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/exp_oracle/gap20_companions_ext.json
+        undated: keep
+        outcomes: revealable
+        end_state_experiments: show
+        hide_paper_identity: true
+        audit: true
+      oracle:
+        k: 2
+        carrier_keys:
+        - biologic|ANTI-CD3E
+        - biologic|ANTI-CD28
+        - biologic|IL2
+        - compound|dmso
+      budgets:
+        max_calls: 6
+        max_turns: 10
+        max_result_chars: 6000
+        max_total_tokens: 600000
+        max_usd: 5.0
+        deadline_sec: 5400.0
+        final_answer_reserve_sec: 600.0
+      answer:
+        max_invalid: 2
+        nudges: 1
+      audit_fault: true
+      split_before: null
+  override_timeout_sec: 5700.0
+- name: p2c-exp-oracle
+  import_path: p2c_task_re.exp_oracle.agent:OracleAgent
+  model_name: openrouter/qwen/qwen3.8-flash
+  kwargs:
+    reasoning_effort: high
+    oracle:
+      name: gap20-eval-ext
+      index: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/atlas/p2c_v2_ext_r2
+      index_id: 8e9286ecfb053e0b
+      leakage:
+        rules:
+        - source_paper
+        - blocklist
+        blocklist_path: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/exp_oracle/gap20_companions_ext.json
+        undated: keep
+        outcomes: revealable
+        end_state_experiments: show
+        hide_paper_identity: true
+        audit: true
+      oracle:
+        k: 2
+        carrier_keys:
+        - biologic|ANTI-CD3E
+        - biologic|ANTI-CD28
+        - biologic|IL2
+        - compound|dmso
+      budgets:
+        max_calls: 6
+        max_turns: 10
+        max_result_chars: 6000
+        max_total_tokens: 600000
+        max_usd: 5.0
+        deadline_sec: 5400.0
+        final_answer_reserve_sec: 600.0
+      answer:
+        max_invalid: 2
+        nudges: 1
+      audit_fault: true
+      split_before: null
+  override_timeout_sec: 5700.0
+- name: p2c-exp-oracle
+  import_path: p2c_task_re.exp_oracle.agent:OracleAgent
+  model_name: openrouter/qwen/qwen4-max
+  kwargs:
+    reasoning_effort: high
+    oracle:
+      name: gap20-eval-ext
+      index: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/atlas/p2c_v2_ext_r2
+      index_id: 8e9286ecfb053e0b
+      leakage:
+        rules:
+        - source_paper
+        - blocklist
+        blocklist_path: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/exp_oracle/gap20_companions_ext.json
+        undated: keep
+        outcomes: revealable
+        end_state_experiments: show
+        hide_paper_identity: true
+        audit: true
+      oracle:
+        k: 2
+        carrier_keys:
+        - biologic|ANTI-CD3E
+        - biologic|ANTI-CD28
+        - biologic|IL2
+        - compound|dmso
+      budgets:
+        max_calls: 6
+        max_turns: 10
+        max_result_chars: 6000
+        max_total_tokens: 600000
+        max_usd: 5.0
+        deadline_sec: 5400.0
+        final_answer_reserve_sec: 600.0
+      answer:
+        max_invalid: 2
+        nudges: 1
+      audit_fault: true
+      split_before: null
+  override_timeout_sec: 5700.0
+- name: p2c-exp-oracle
+  import_path: p2c_task_re.exp_oracle.agent:OracleAgent
+  model_name: openrouter/qwen/qwen3.8-27b
+  kwargs:
+    reasoning_effort: high
+    oracle:
+      name: gap20-eval-ext
+      index: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/atlas/p2c_v2_ext_r2
+      index_id: 8e9286ecfb053e0b
+      leakage:
+        rules:
+        - source_paper
+        - blocklist
+        blocklist_path: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/exp_oracle/gap20_companions_ext.json
+        undated: keep
+        outcomes: revealable
+        end_state_experiments: show
+        hide_paper_identity: true
+        audit: true
+      oracle:
+        k: 2
+        carrier_keys:
+        - biologic|ANTI-CD3E
+        - biologic|ANTI-CD28
+        - biologic|IL2
+        - compound|dmso
+      budgets:
+        max_calls: 6
+        max_turns: 10
+        max_result_chars: 6000
+        max_total_tokens: 600000
+        max_usd: 5.0
+        deadline_sec: 5400.0
+        final_answer_reserve_sec: 600.0
+      answer:
+        max_invalid: 2
+        nudges: 1
+      audit_fault: true
+      split_before: null
+  override_timeout_sec: 5700.0
+- name: p2c-exp-oracle
+  import_path: p2c_task_re.exp_oracle.agent:OracleAgent
+  model_name: openrouter/moonshotai/kimi-k3
+  kwargs:
+    reasoning_effort: high
+    oracle:
+      name: gap20-eval-ext
+      index: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/atlas/p2c_v2_ext_r2
+      index_id: 8e9286ecfb053e0b
+      leakage:
+        rules:
+        - source_paper
+        - blocklist
+        blocklist_path: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/exp_oracle/gap20_companions_ext.json
+        undated: keep
+        outcomes: revealable
+        end_state_experiments: show
+        hide_paper_identity: true
+        audit: true
+      oracle:
+        k: 2
+        carrier_keys:
+        - biologic|ANTI-CD3E
+        - biologic|ANTI-CD28
+        - biologic|IL2
+        - compound|dmso
+      budgets:
+        max_calls: 6
+        max_turns: 10
+        max_result_chars: 6000
+        max_total_tokens: 600000
+        max_usd: 5.0
+        deadline_sec: 5400.0
+        final_answer_reserve_sec: 600.0
+      answer:
+        max_invalid: 2
+        nudges: 1
+      audit_fault: true
+      split_before: null
+  override_timeout_sec: 5700.0
+- name: p2c-exp-oracle
+  import_path: p2c_task_re.exp_oracle.agent:OracleAgent
+  model_name: openrouter/moonshotai/kimi-k3.1-pro
+  kwargs:
+    reasoning_effort: high
+    oracle:
+      name: gap20-eval-ext
+      index: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/atlas/p2c_v2_ext_r2
+      index_id: 8e9286ecfb053e0b
+      leakage:
+        rules:
+        - source_paper
+        - blocklist
+        blocklist_path: /dfs/ssd/user/kuanpang/p2c/p2c-task-re/outputs/exp_oracle/gap20_companions_ext.json
+        undated: keep
+        outcomes: revealable
+        end_state_experiments: show
+        hide_paper_identity: true
+        audit: true
+      oracle:
+        k: 2
+        carrier_keys:
+        - biologic|ANTI-CD3E
+        - biologic|ANTI-CD28
+        - biologic|IL2
+        - compound|dmso
+      budgets:
+        max_calls: 6
+        max_turns: 10
+        max_result_chars: 6000
+        max_total_tokens: 600000
+        max_usd: 5.0
+        deadline_sec: 5400.0
+        final_answer_reserve_sec: 600.0
+      answer:
+        max_invalid: 2
+        nudges: 1
+      audit_fault: true
+      split_before: null
+  override_timeout_sec: 5700.0
+datasets:
+- path: outputs/datasets/m1_atlas_gap20_defs_oracle

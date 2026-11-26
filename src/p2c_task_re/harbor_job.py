@@ -44,6 +44,13 @@ until it ends, its time runs while it waits for one, and a model call that outli
 thread. `-n` above `max_atlas_trials()` (the pool less `SPARE_THREADS`) is therefore refused for an atlas job.
 `harbor run -n` given beside `-c` is not checked.
 
+`--agent exp-oracle --oracle-profile configs/exp_oracle/<file>.yaml` runs the roster through the experiment
+oracle's OracleAgent (exp_oracle/agent.py), a separate harness: each agent entry is named `p2c-exp-oracle`
+and carries the resolved oracle profile in its kwargs, the same way. Its Harbor timeout is the profile's
+`deadline_sec` plus 300 seconds; `OracleTimeLimit` and `OracleHarnessError` are not retried and not graded;
+`-n` above `max_oracle_trials()` (the oracle agent's own pool less `SPARE_THREADS`) is refused. An atlas
+profile and an oracle profile do not go in one job.
+
 A model of the `vllm` provider (a server of ours, configs/models/bench_local.yaml) answers slower than an API
 and alone on its GPUs, so its single-shot entry also gets a time limit sized from its output cap:
 `local_time_limit()`, the cap at `LOCAL_TOKENS_PER_SEC` plus `LOCAL_QUEUE_SEC`, written as the agent's
@@ -71,6 +78,10 @@ import yaml
 from omegaconf import OmegaConf
 
 from p2c_task_re.atlas.config import AtlasProfile, load_profile, resolve_profile
+from p2c_task_re.exp_oracle import config as oracle_config
+from p2c_task_re.exp_oracle.agent import EPISODE_THREADS as ORACLE_EPISODE_THREADS
+from p2c_task_re.exp_oracle.agent import OracleAgent
+from p2c_task_re.exp_oracle.config import OracleProfile
 from p2c_task_re.harbor_agent import SOLVER_THREADS, SingleShotAgent, harbor_name, solver_spec
 from p2c_task_re.harbor_atlas_agent import EPISODE_THREADS, AtlasAgent
 from p2c_task_re.llm import RoleSpec, SolverEffort
@@ -79,7 +90,9 @@ AGENT = "p2c_task_re.harbor_agent:SingleShotAgent"
 AGENT_NAME = SingleShotAgent.name()  # what Harbor's viewer lists the agent as
 ATLAS_AGENT = "p2c_task_re.harbor_atlas_agent:AtlasAgent"
 ATLAS_AGENT_NAME = AtlasAgent.name()
-AGENTS = ("single-shot", "atlas")  # what `--agent` takes
+ORACLE_AGENT = "p2c_task_re.exp_oracle.agent:OracleAgent"
+ORACLE_AGENT_NAME = OracleAgent.name()
+AGENTS = ("single-shot", "atlas", "exp-oracle")  # what `--agent` takes
 # Harbor's timeout for an atlas trial: the episode's own deadline, plus this much. The agent's own limits
 # lie inside it (episode.FINAL_MARGIN_SEC for the last model call, then harbor_atlas_agent.RUN_MARGIN_SEC).
 ATLAS_TIMEOUT_MARGIN_SEC = 300
@@ -129,6 +142,11 @@ def max_atlas_trials() -> int:
     return EPISODE_THREADS - SPARE_THREADS
 
 
+def max_oracle_trials() -> int:
+    """The most oracle trials an oracle job may run at once (`-n`): its episode pool less `SPARE_THREADS`."""
+    return ORACLE_EPISODE_THREADS - SPARE_THREADS
+
+
 def job_config(
     dataset: Path | str,
     specs: Sequence[RoleSpec],
@@ -141,13 +159,17 @@ def job_config(
     jobs_dir: str = "jobs",
     atlas: AtlasProfile | None = None,
     max_tokens: int | None = None,
+    oracle: OracleProfile | None = None,
 ) -> dict:
     """The JobConfig as a plain dict: one agent entry per model, then the control agents.
 
     With `atlas` (a profile) the models run through AtlasAgent and every entry carries the resolved profile;
     a profile whose index is missing, or is not the one it pins, raises ValueError, and so does an
     `n_concurrent` above `max_atlas_trials()`. `max_tokens` is every model's output cap, in place of its
-    roster's; one above a model's roster cap raises ValueError."""
+    roster's; one above a model's roster cap raises ValueError.
+
+    With `oracle` (an oracle profile) the models run through OracleAgent instead, in the same way; it does
+    not go with `atlas`, and an `n_concurrent` above `max_oracle_trials()` raises ValueError."""
     dataset = Path(dataset)
     if not dataset.is_dir():
         raise ValueError(f"the dataset folder {dataset} does not exist")
@@ -156,7 +178,17 @@ def job_config(
             raise ValueError(f"the {label} {value!r} holds '__', which Harbor splits its result keys on")
     if unknown := [c for c in controls if c not in CONTROLS]:
         raise ValueError(f"control agents are {CONTROLS}, not {unknown}")
-    if atlas is not None:
+    if atlas is not None and oracle is not None:
+        raise ValueError("an atlas profile and an oracle profile do not go in one job: give one of them")
+    if oracle is not None:
+        if n_concurrent > (most := max_oracle_trials()):
+            raise ValueError(
+                f"-n {n_concurrent} is more oracle trials at once than the agent has threads for: the "
+                f"pool has {ORACLE_EPISODE_THREADS}, every trial holds one, and {SPARE_THREADS} are kept "
+                f"spare for model calls that outlive their trial; use -n {most} or less"
+            )
+        oracle = oracle_config.resolve_profile(oracle)
+    elif atlas is not None:
         if n_concurrent > (most := max_atlas_trials()):
             raise ValueError(
                 f"-n {n_concurrent} is more atlas trials at once than the agent has threads for: the pool "
@@ -202,6 +234,13 @@ def job_config(
                 "override_timeout_sec": atlas.budgets.deadline_sec + ATLAS_TIMEOUT_MARGIN_SEC,
             }
             entry["kwargs"] = entry["kwargs"] | {"atlas": atlas.model_dump(mode="json")}
+        elif oracle is not None:
+            entry |= {
+                "name": ORACLE_AGENT_NAME,
+                "import_path": ORACLE_AGENT,
+                "override_timeout_sec": oracle.budgets.deadline_sec + ATLAS_TIMEOUT_MARGIN_SEC,
+            }
+            entry["kwargs"] = entry["kwargs"] | {"oracle": oracle.model_dump(mode="json")}
         elif spec.provider == "vllm":
             limit = local_time_limit(max_tokens or spec.max_tokens)
             entry["kwargs"]["timeout_sec"] = limit
@@ -218,6 +257,10 @@ def job_config(
         # own timeout does).
         error_policy["AtlasHarnessError"] = dict(NOT_A_SCORE)
         error_policy["AtlasTimeLimit"] = dict(NOT_A_SCORE)
+    elif oracle is not None:
+        # The same for the oracle harness: no answer, so not a model's zero.
+        error_policy["OracleHarnessError"] = dict(NOT_A_SCORE)
+        error_policy["OracleTimeLimit"] = dict(NOT_A_SCORE)
     elif any("timeout_sec" in agent.get("kwargs", {}) for agent in agents):
         error_policy["SolverTimeLimit"] = dict(NOT_A_SCORE)  # a local model's call ran past its limit
     return {
@@ -250,6 +293,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--also", default="", help="control agents to add: oracle, nop (comma list)")
     parser.add_argument("--agent", choices=AGENTS, default=AGENTS[0], help="the agent the models run through")
     parser.add_argument("--atlas-profile", type=Path, help="with --agent atlas: a configs/atlas/*.yaml")
+    parser.add_argument(
+        "--oracle-profile", type=Path, help="with --agent exp-oracle: a configs/exp_oracle/*.yaml"
+    )
     parser.add_argument("--job-name", required=True)
     parser.add_argument("--jobs-dir", default="jobs")
     parser.add_argument("-n", "--n-concurrent", type=int, default=8)
@@ -267,7 +313,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             raise ValueError("no agents: give --roster or --also")
         if (args.agent == "atlas") != (args.atlas_profile is not None):
             raise ValueError("--agent atlas and --atlas-profile go together: give both or neither")
+        if (args.agent == "exp-oracle") != (args.oracle_profile is not None):
+            raise ValueError("--agent exp-oracle and --oracle-profile go together: give both or neither")
         atlas = load_profile(args.atlas_profile) if args.atlas_profile else None
+        oracle = oracle_config.load_profile(args.oracle_profile) if args.oracle_profile else None
         config = job_config(
             args.dataset,
             specs,
@@ -279,6 +328,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             jobs_dir=args.jobs_dir,
             atlas=atlas,
             max_tokens=args.max_tokens,
+            oracle=oracle,
         )
     except ValueError as exc:
         print(f"error: {exc}", file=sys.stderr)

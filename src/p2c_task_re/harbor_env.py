@@ -11,7 +11,8 @@ network and filesystem; `user=` is ignored. That is acceptable only for no-tools
 model writes is executed: the oracle runs the task's own solve.sh, nop does nothing, and SingleShotAgent
 calls the API from the host and uploads the reply as data. AtlasAgent (harbor_atlas_agent.py) keeps to the
 same rule: the model's tool calls only choose among fixed read-only atlas queries that run inside the
-agent, with arguments that are checked as data and never name a path or run as code. So `start` refuses
+agent, with arguments that are checked as data and never name a path or run as code. OracleAgent
+(exp_oracle/agent.py) keeps to it the same way. So `start` refuses
 every other agent (`SAFE_AGENTS`): an installed agent (claude-code, codex, ...) would install software on
 the host, and an agent like terminus would run model-written commands unsandboxed. A regrade runs no agent
 and is allowed.
@@ -102,6 +103,7 @@ SAFE_AGENTS = (
     "nop",
     "p2c_task_re.harbor_agent:SingleShotAgent",
     "p2c_task_re.harbor_atlas_agent:AtlasAgent",
+    "p2c_task_re.exp_oracle.agent:OracleAgent",
 )
 GROUP_OTHER_WRITE = 0o022
 VENV_BIN = Path(sys.executable).parent  # not resolved: the venv's python3 is a symlink out of the venv
