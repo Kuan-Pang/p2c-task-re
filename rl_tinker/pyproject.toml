@@ -13,11 +13,14 @@ dependencies = [
     "harbor-rewardkit==0.2.4",
     "wandb>=0.19",
     "harbor==0.26.0",
+    "fastapi==0.165.0",
+    "uvicorn==0.54.0",
 ]
 
 [project.scripts]
 p2c-rl-train = "p2c_rl_tinker.train:main"
 p2c-rl-eval = "p2c_rl_tinker.evaluate:main"
+p2c-tinker-server = "p2c_rl_tinker.server:main"
 
 [dependency-groups]
 dev = [

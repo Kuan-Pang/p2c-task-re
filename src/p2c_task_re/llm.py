@@ -14,7 +14,15 @@ caller stops waiting for when the time is up (`_in_time`).
 Three more providers serve benchmark solvers only (`models.roles.bench`), all through the OpenAI SDK's Chat
 Completions client (`CHAT_PROVIDERS`). `google` is Google's OpenAI-compatible Gemini API and `openrouter` is
 OpenRouter, each at its own endpoint (`CHAT_ENDPOINTS`). `vllm` is a vLLM server of our own (llm_servers/),
-found through the environment (`LOCAL_ENDPOINTS`). None of them is a judge or a pipeline role.
+found through the environment (`LOCAL_ENDPOINTS`). `tinker` is a server of ours too
+(rl_tinker/src/p2c_rl_tinker/server.py): it samples a model on Tinker, base weights or RL-trained ones, and
+answers in vLLM's shape. None of them is a judge or a pipeline role.
+
+The `tinker` provider is the `vllm` provider in everything below (`LOCAL_PROVIDERS`) except its efforts: the
+server takes whichever its model has a renderer for (Qwen3.8: low, medium, xhigh; GLM-5.3: low, high, max),
+which `TINKER_EFFORTS` repeats so that a RoleSpec naming another is refused before any call (and the server
+refuses it with 400 too). "none" is not one of them. The server takes no tools, so the tinker provider is a
+single-shot solver only (harbor_job refuses it for the atlas and exp-oracle agents).
 
 The `vllm` provider differs from the other two in six ways:
 - Its effort levels are the served model's chat template's (`VLLM_EFFORTS`, Qwen3.8's). "none" turns thinking
@@ -68,7 +76,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from p2c_task_re.ledger import CallRecord, Ledger
 
-Provider = Literal["anthropic", "openai", "google", "openrouter", "vllm"]
+Provider = Literal["anthropic", "openai", "google", "openrouter", "vllm", "tinker"]
 Effort = Literal["low", "medium", "high", "xhigh", "max"]
 # A role's effort (`RoleSpec`): the five, and "none" (thinking off), which only the `vllm` provider takes.
 SolverEffort = Literal["none", "low", "medium", "high", "xhigh", "max"]
@@ -81,8 +89,20 @@ CHAT_ENDPOINTS: dict[str, tuple[str, str]] = {
 }
 # A vLLM server of ours (llm_servers/): the environment variables that hold its base URL and its key, which
 # `llm-server env` prints. They are read when the provider's client is first made, once per process.
-LOCAL_ENDPOINTS: dict[str, tuple[str, str]] = {"vllm": ("P2C_VLLM_BASE_URL", "P2C_VLLM_API_KEY")}
+LOCAL_ENDPOINTS: dict[str, tuple[str, str]] = {
+    "vllm": ("P2C_VLLM_BASE_URL", "P2C_VLLM_API_KEY"),
+    # A Tinker-backed server of ours (rl_tinker/scripts/harbor_eval.sbatch starts one and sets both).
+    "tinker": ("P2C_TINKER_BASE_URL", "P2C_TINKER_API_KEY"),
+}
+# The servers of ours: long waits, an empty reply is the answer, "abort" is a failed call (module docstring).
+LOCAL_PROVIDERS = frozenset(LOCAL_ENDPOINTS)
 CHAT_PROVIDERS = frozenset({*CHAT_ENDPOINTS, *LOCAL_ENDPOINTS})
+# The levels a `tinker` server's model takes: its renderers' (rl_tinker server.RENDERERS), by base model id.
+# Trained weights (`<base id>+<run>`) take their base's. A model not listed here is left to the server.
+TINKER_EFFORTS: dict[str, frozenset[str]] = {
+    "Qwen/Qwen3.8-27B": frozenset({"low", "medium", "xhigh"}),
+    "zai-org/GLM-5.3-Flash": frozenset({"low", "high", "max"}),
+}
 # The levels the `vllm` provider takes. These are Qwen3.8's chat template's: it thinks at low, medium or
 # xhigh (its default) and refuses any other level. "none" turns thinking off (`enable_thinking: false`).
 VLLM_EFFORTS = frozenset({"none", "low", "medium", "xhigh"})
@@ -122,6 +142,7 @@ CHAT_ECHO_FIELDS: dict[str, tuple[str, ...]] = {
     "google": ("extra_content",),
     "openrouter": ("reasoning_details",),
     "vllm": ("reasoning",),  # vLLM's reasoning parser puts the thinking here; the template reads it back
+    "tinker": ("reasoning",),  # the Tinker server returns it the same way
 }
 # Anthropic with tools: how often a paused turn is resumed, and how often a request is sent again after
 # the SDK could not read the tool input the model wrote.
@@ -190,8 +211,14 @@ class RoleSpec(BaseModel):
                 f"the vllm provider takes effort {', '.join(sorted(VLLM_EFFORTS))}, not {self.effort!r} "
                 "(Qwen3.8's chat template refuses any other level)"
             )
-        if self.provider != "vllm" and self.effort == "none":
+        if self.provider != "vllm" and self.effort == "none":  # tinker included: its servers think
             raise ValueError(f"effort 'none' is the vllm provider's only, not {self.provider}'s")
+        takes = TINKER_EFFORTS.get(self.model.split("+", 1)[0]) if self.provider == "tinker" else None
+        if takes is not None and self.effort not in takes:
+            raise ValueError(
+                f"the tinker server's {self.model.split('+', 1)[0]} takes effort {', '.join(sorted(takes))}, "
+                f"not {self.effort!r} (its renderers)"
+            )
         return self
 
 
@@ -1104,12 +1131,12 @@ def _complete_chat(
     elif spec.effort == "none":  # vllm, thinking off: the template's switch and the model card's sampling
         kwargs |= {"max_tokens": spec.max_tokens, **VLLM_NO_THINKING_SAMPLING}
         kwargs["extra_body"] = {"chat_template_kwargs": {"enable_thinking": False}}
-    else:  # vllm: the server hands `reasoning_effort` to the chat template
+    else:  # vllm and tinker: the server hands `reasoning_effort` to the chat template (tinker: the renderer)
         kwargs |= {"max_tokens": spec.max_tokens, "reasoning_effort": spec.effort}
     if schema is not None:
         json_schema = {"name": "answer", "schema": schema, "strict": True}
         kwargs["response_format"] = {"type": "json_schema", "json_schema": json_schema}
-    if tools and not (spec.provider == "vllm" and tool_choice == "none"):
+    if tools and not (spec.provider in LOCAL_PROVIDERS and tool_choice == "none"):
         kwargs["tools"] = [
             {
                 "type": "function",
@@ -1138,13 +1165,14 @@ def _complete_chat(
     failure = failure or getattr(choice, "error", None)
     if failure or choice.finish_reason == "error":
         raise RuntimeError(f"generation failed upstream: {failure or 'finish_reason error'}")
-    if spec.provider == "vllm" and choice.finish_reason == "abort":  # the server's shutdown ended it
+    if spec.provider in LOCAL_PROVIDERS and choice.finish_reason == "abort":  # the server's shutdown ended it
         raise RuntimeError("the server stopped the request before it was done (finish_reason abort)")
     declined = getattr(choice.message, "refusal", None)
     refusal = bool(declined) or choice.finish_reason == "content_filter"
     text = choice.message.content or declined or ""
     calls, turn = _chat_tool_calls(spec, choice)
-    if not text and not calls and choice.finish_reason not in EMPTY_IS_AN_ANSWER and spec.provider != "vllm":
+    local = spec.provider in LOCAL_PROVIDERS
+    if not text and not calls and choice.finish_reason not in EMPTY_IS_AN_ANSWER and not local:
         # Nothing came back and nothing says why (a cold or scaling host does this): worth another try. From
         # a server of ours it is what the model wrote (all of it thinking, say): its answer, as it stands.
         raise RuntimeError(f"empty reply with finish_reason {choice.finish_reason!r}")

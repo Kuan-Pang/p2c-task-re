@@ -51,8 +51,9 @@ and carries the resolved oracle profile in its kwargs, the same way. Its Harbor 
 `-n` above `max_oracle_trials()` (the oracle agent's own pool less `SPARE_THREADS`) is refused. An atlas
 profile and an oracle profile do not go in one job.
 
-A model of the `vllm` provider (a server of ours, configs/models/bench_local.yaml) answers slower than an API
-and alone on its GPUs, so its single-shot entry also gets a time limit sized from its output cap:
+A model of the `vllm` or `tinker` provider (a server of ours, configs/models/bench_local.yaml and
+bench_tinker.yaml) answers slower than an API, so its single-shot entry also gets a time limit sized from
+its output cap:
 `local_time_limit()`, the cap at `LOCAL_TOKENS_PER_SEC` plus `LOCAL_QUEUE_SEC`, written as the agent's
 `timeout_sec` and, `ATLAS_TIMEOUT_MARGIN_SEC` longer, as Harbor's `override_timeout_sec`. A call that runs
 past it ends the trial with `SolverTimeLimit`, which is not retried, not graded and has no valid reward, and
@@ -84,7 +85,7 @@ from p2c_task_re.exp_oracle.agent import OracleAgent
 from p2c_task_re.exp_oracle.config import OracleProfile
 from p2c_task_re.harbor_agent import SOLVER_THREADS, SingleShotAgent, harbor_name, solver_spec
 from p2c_task_re.harbor_atlas_agent import EPISODE_THREADS, AtlasAgent
-from p2c_task_re.llm import RoleSpec, SolverEffort
+from p2c_task_re.llm import LOCAL_PROVIDERS, RoleSpec, SolverEffort
 from p2c_task_re.stages.package import strip_canary
 
 AGENT = "p2c_task_re.harbor_agent:SingleShotAgent"
@@ -132,9 +133,9 @@ def local_time_limit(max_tokens: int) -> float:
 def unique(specs: Sequence[RoleSpec]) -> list[RoleSpec]:
     """`specs` without repeats; rosters that list one model with different settings are refused."""
     seen: dict[str, RoleSpec] = {}
-    for spec in specs:
-        if seen.setdefault(spec.model, spec) != spec:
-            raise ValueError(f"{spec.model} is listed twice with different settings")
+    for spec in specs:  # by Harbor's name: one model id under two providers is two models (vllm, tinker)
+        if seen.setdefault(harbor_name(spec), spec) != spec:
+            raise ValueError(f"{harbor_name(spec)} is listed twice with different settings")
     return list(seen.values())
 
 
@@ -208,6 +209,12 @@ def job_config(
         raise ValueError(f"control agents are {CONTROLS}, not {unknown}")
     if atlas is not None and oracle is not None:
         raise ValueError("an atlas profile and an oracle profile do not go in one job: give one of them")
+    if (atlas is not None or oracle is not None) and (
+        tinkered := [spec.model for spec in specs if spec.provider == "tinker"]
+    ):
+        raise ValueError(
+            f"{', '.join(tinkered)}: the tinker server takes no tools, so it runs only the single-shot agent"
+        )
     if oracle is not None:
         if n_concurrent > (most := max_oracle_trials()):
             raise ValueError(
@@ -269,7 +276,7 @@ def job_config(
                 "override_timeout_sec": oracle.budgets.deadline_sec + ATLAS_TIMEOUT_MARGIN_SEC,
             }
             entry["kwargs"] = entry["kwargs"] | {"oracle": oracle.model_dump(mode="json")}
-        elif spec.provider == "vllm":
+        elif spec.provider in LOCAL_PROVIDERS:
             limit = local_time_limit(max_tokens or spec.max_tokens)
             entry["kwargs"]["timeout_sec"] = limit
             entry["override_timeout_sec"] = limit + ATLAS_TIMEOUT_MARGIN_SEC

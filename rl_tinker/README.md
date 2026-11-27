@@ -56,6 +56,31 @@ the batch layout (dataset, seed, epochs, group or batch size, model, renderer) i
 To stop a run, send it SIGTERM (`kill <pid>` or `scancel`). It is cancelled like Ctrl-C, and the graders'
 test.sh processes are killed rather than left running and billing the judge.
 
+## On Slurm, and the benchmark jobs
+
+`sbatch rl_tinker/scripts/rl.sbatch [key=value ...]` trains on `il-cpu` (24 CPUs, 16 graders) and then submits
+the final weights' benchmark job. Settings are environment variables at the top of the script (`TRAIN`, `TEST`,
+`MODEL`, `RENDERER`, `SAMPLES`, `GRADERS`, `RUN_NAME`); extra `key=value` pairs go to training.
+
+A benchmark job is one Harbor job for one set of weights, written to `jobs/` like every other benchmark run of
+the repo and shown by `harbor view jobs`:
+
+```bash
+MODEL=Qwen/Qwen3.8-27B sbatch rl_tinker/scripts/harbor_eval.sbatch     # base weights (or zai-org/GLM-5.3-Flash)
+RUN=<run> sbatch rl_tinker/scripts/harbor_eval.sbatch                   # a run's final weights (CHECKPOINT=<name>)
+BASE_OF=<run> sbatch rl_tinker/scripts/harbor_eval.sbatch               # the base that run started from
+```
+
+The job starts `p2c-tinker-server` (`src/p2c_rl_tinker/server.py`) on its node: an OpenAI-compatible server
+that samples the weights on Tinker with the run's renderer and parses replies with `env.answer_text`, so its
+answers are the ones training graded. Harbor's single-shot agent calls it as the `tinker` provider. The model
+is `tinker/<base id>` or `tinker/<base id>+<run>`, and takes `configs/models/bench_tinker.yaml`'s effort, cap and
+price. The job name is `<dataset>-tinker-<model>-<effort>-base-k<K>` or `<dataset>-tinker-<run>-k<K>`
+(`src/p2c_rl_tinker/harbor_eval.py`). A base job is run once per model, effort, dataset and K and every
+trained run is compared with it; `rl.sbatch` submits the base job only when `jobs/` has none. A job whose folder
+exists is resumed. Defaults: `DATASET=outputs/datasets/m1_bench_defs_rewardkit_b1_cut_full`, `K=16`, `N=96`
+trials in flight, `GRADERS=16`. The server's log, roster and job config go to `outputs/rl/harbor/<job>/`.
+
 ## What a run writes
 
 The run folder is `outputs/rl/<run_name>/` (gitignored). It holds:

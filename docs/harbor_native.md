@@ -98,7 +98,8 @@ criterion), so changing the votes or the mode means repackaging. At run time
 - **Models** are named `<provider>/<model id>` as Harbor expects: `anthropic/claude-opus-5`,
   `openai/gpt-6.1-sol`, `gemini/gemini-4-neon`, `openrouter/qwen/qwen4-max`, and `vllm/Qwen/Qwen3.8-27B` for
   a vLLM server of ours (`configs/models/bench_local.yaml`; llm_servers/README.md says how to start one and
-  point a job at it). The agent
+  point a job at it), and `tinker/Qwen/Qwen3.8-27B` or `tinker/<base id>+<training run>` for weights sampled on
+  Tinker (`configs/models/bench_tinker.yaml`; rl_tinker/README.md, "On Slurm, and the benchmark jobs"). The agent
   (`p2c_task_re.harbor_agent:SingleShotAgent`) takes provider, output cap and price from
   `configs/models/default.yaml` and every `configs/models/bench*.yaml`; `harbor_job` refuses a roster entry
   that disagrees with them.

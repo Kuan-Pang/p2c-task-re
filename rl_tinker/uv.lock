@@ -1549,10 +1549,12 @@ name = "p2c-rl-tinker"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "fastapi" },
     { name = "harbor" },
     { name = "harbor-rewardkit" },
     { name = "tinker" },
     { name = "tinker-cookbook" },
+    { name = "uvicorn" },
     { name = "wandb" },
 ]
 
@@ -1565,10 +1567,12 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "fastapi", specifier = "==0.165.0" },
     { name = "harbor", specifier = "==0.26.0" },
     { name = "harbor-rewardkit", specifier = "==0.2.4" },
     { name = "tinker", specifier = "==0.40.1" },
     { name = "tinker-cookbook", specifier = "==0.7.1" },
+    { name = "uvicorn", specifier = "==0.54.0" },
     { name = "wandb", specifier = ">=0.19" },
 ]
 

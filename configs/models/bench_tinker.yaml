@@ -1,0 +1,20 @@
+# Benchmark solvers sampled on Tinker through a server of ours (rl_tinker/src/p2c_rl_tinker/server.py), the
+# `tinker` provider. rl_tinker/scripts/harbor_eval.sbatch starts the server on the job's node, sets
+# P2C_TINKER_BASE_URL and P2C_TINKER_API_KEY, and runs one Harbor job for one set of weights:
+#   MODEL=Qwen/Qwen3.8-27B sbatch rl_tinker/scripts/harbor_eval.sbatch                       # base weights
+#   MODEL=Qwen/Qwen3.8-27B RUN=<training run> sbatch rl_tinker/scripts/harbor_eval.sbatch     # its final weights
+# Trained weights are named `tinker/<base id>+<run>` and take their base entry's effort, cap and price
+# (harbor_agent.solver_spec), so a new run needs no entry here.
+# The settings are the RL runs' (rl_tinker): the effort the policy was trained at and its 32,000-token output
+# cap. Qwen3.8 takes low, medium and xhigh; GLM-5.3 takes low, high and max (it has no medium: high is the
+# runs' choice). The Qwen id is also bench_local.yaml's vLLM server: `tinker/` and `vllm/` keep them apart.
+# Prices are the market rate for the same weights, as in bench_local.yaml: bench.yaml's qwen/qwen3.8-27b.
+# GLM-5.3-Flash has no recorded market rate in this repo yet, so its calls are priced at 0.
+defaults:
+  - default
+  - _self_
+
+roles:
+  bench:
+    - {provider: tinker, model: Qwen/Qwen3.8-27B, effort: medium, max_tokens: 32000, price_per_mtok: {input: 0.425, output: 2.55}}
+    - {provider: tinker, model: zai-org/GLM-5.3-Flash, effort: high, max_tokens: 32000, price_per_mtok: {input: 0.0, output: 0.0}}

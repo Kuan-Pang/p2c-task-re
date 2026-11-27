@@ -9,8 +9,12 @@ retries raises Harbor's `ApiError`, which `harbor run -r N` retries and which ot
 without a valid reward.
 
 Model: `-m` takes Harbor's LiteLLM-style names, `<provider>/<model id>` with the provider one of
-`anthropic`, `openai`, `gemini` (Google), `openrouter` or `vllm` (a server of ours, llm_servers/), e.g.
-`anthropic/claude-opus-5`, `gemini/gemini-4-neon`, `openrouter/qwen/qwen4-max`, `vllm/Qwen/Qwen3.8-27B`.
+`anthropic`, `openai`, `gemini` (Google), `openrouter`, `vllm` (a server of ours, llm_servers/) or `tinker`
+(a server of ours that samples on Tinker, rl_tinker/scripts/harbor_eval.sbatch), e.g.
+`anthropic/claude-opus-5`, `gemini/gemini-4-neon`, `openrouter/qwen/qwen4-max`, `vllm/Qwen/Qwen3.8-27B`,
+`tinker/Qwen/Qwen3.8-27B`. The trained weights of a Tinker model are `tinker/<base id>+<training run>`, and
+take the base entry's effort, output cap and price (configs/models/bench_tinker.yaml) unless a roster lists
+them. When two providers list one model id, the provider prefix picks the entry.
 A bare model id works too when a roster lists it or its name starts `claude-` / `gpt-` / `o<digit>`. The
 rosters are configs/models/default.yaml (its `panel` entry first) and the `roles.bench` list of every
 configs/models/bench*.yaml: when one lists the model, that entry's provider, effort, max_tokens and price are
@@ -90,7 +94,13 @@ PROVIDERS: dict[str, Provider] = {
     "google": "google",
     "openrouter": "openrouter",
     "vllm": "vllm",
+    "tinker": "tinker",
 }
+
+
+# What separates a Tinker base model's id from the training run whose weights a server serves:
+# `tinker/Qwen/Qwen3.8-27B+<run>` (rl_tinker/scripts/harbor_eval.sbatch).
+TRAINED = "+"
 
 
 class SolverTimeLimit(RuntimeError):
@@ -246,9 +256,19 @@ def solver_spec(
         provider, model = None, model_name
     spec = rosters.get(model)
     if spec is not None and provider not in (None, spec.provider):
-        raise ValueError(
-            f"{model_name!r}: the roster serves {spec.model} through {spec.provider}, not {provider}"
-        )
+        # One model id listed under two providers (vllm and tinker both serve Qwen/Qwen3.8-27B): the prefix
+        # picks the entry. Without the prefix, the first listing wins (`roster_specs`).
+        spec = provider_specs().get((cast(Provider, provider), model))
+        if spec is None:
+            served = rosters[model]
+            raise ValueError(
+                f"{model_name!r}: the roster serves {served.model} through {served.provider}, not {provider}"
+            )
+    if spec is None and provider == "tinker" and TRAINED in model:
+        # Trained weights of a Tinker model, `<base id>+<run>`: the base entry's effort, cap and price.
+        base = provider_specs().get(("tinker", model.split(TRAINED, 1)[0]))
+        if base is not None:
+            spec = base.model_copy(update={"model": model})
     if spec is None:
         named = provider or provider_of(model)
         if named is None:
@@ -269,21 +289,33 @@ def harbor_name(spec: RoleSpec) -> str:
     return f"{prefix}/{spec.model}"
 
 
-def roster_specs(path: Path = ROSTER) -> dict[str, RoleSpec]:
-    """Every model the rosters name, by model id: the default roster (a model's `panel` entry wins), then
-    the `roles.bench` list of each bench*.yaml beside it."""
+def roster_entries(path: Path = ROSTER) -> list[RoleSpec]:
+    """Every entry of the rosters in order: the default roster (its `panel` entry first), then the
+    `roles.bench` list of each bench*.yaml beside it."""
     if not path.exists():
         raise FileNotFoundError(f"{path} is missing: SingleShotAgent reads its models and prices there")
     roster = llm.load_roster(OmegaConf.to_container(OmegaConf.load(path), resolve=True))
-    specs: dict[str, RoleSpec] = {}
+    entries: list[RoleSpec] = []
     for role in ("panel", *roster):
         value = roster.get(role)
-        for spec in value if isinstance(value, list) else [value]:
-            if spec is not None:
-                specs.setdefault(spec.model, spec)
+        entries += [spec for spec in (value if isinstance(value, list) else [value]) if spec is not None]
     for bench in sorted(path.parent.glob("bench*.yaml")):
         roles = (OmegaConf.to_container(OmegaConf.load(bench), resolve=True) or {}).get("roles") or {}
-        for entry in roles.get("bench") or []:
-            spec = RoleSpec.model_validate(entry)
-            specs.setdefault(spec.model, spec)
+        entries += [RoleSpec.model_validate(entry) for entry in roles.get("bench") or []]
+    return entries
+
+
+def roster_specs(path: Path = ROSTER) -> dict[str, RoleSpec]:
+    """Every model the rosters name, by model id; the first entry for an id wins (`roster_entries`)."""
+    specs: dict[str, RoleSpec] = {}
+    for spec in roster_entries(path):
+        specs.setdefault(spec.model, spec)
+    return specs
+
+
+def provider_specs(path: Path = ROSTER) -> dict[tuple[Provider, str], RoleSpec]:
+    """Every model the rosters name, by provider and model id; the first entry for a pair wins."""
+    specs: dict[tuple[Provider, str], RoleSpec] = {}
+    for spec in roster_entries(path):
+        specs.setdefault((spec.provider, spec.model), spec)
     return specs
