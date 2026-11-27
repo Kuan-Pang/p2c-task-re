@@ -1,8 +1,7 @@
 """Evaluate a Tinker checkpoint (or the base model) on a rewardkit dataset: `samples` rollouts per task,
 graded by the same env and grader as training, so the scores compare with the run's own `test/` evaluations.
 
-    set -a; source ~/.api_keys >/dev/null 2>&1; set +a
-    cd rl_tinker && uv run p2c-rl-eval out=rr106-medium-final samples=16 \\
+    bash rl_tinker/scripts/launch.sh eval out=heldout-final dataset=/path/to/eval samples=16 \\
         model_path=tinker://<run>/sampler_weights/final                 # model_path=None: the base model
 
 Arguments are chz `key=value` pairs (EvalConfig). Writes outputs/rl/evals/<out>/: rollouts.jsonl (one record
@@ -29,7 +28,8 @@ from tinker_cookbook.rl.rollout_strategy import RetryOnFailure
 from tinker_cookbook.rl.rollouts import do_group_rollout
 
 from p2c_rl_tinker.env import P2CDatasetBuilder, get_grader
-from p2c_rl_tinker.grader import REPO
+from p2c_rl_tinker.grader import REPO, VerifierBackend, verifier_requirements
+from p2c_rl_tinker.reporting import CHECKPOINT_STEP, checkpoint_for_eval, define_charts
 from p2c_rl_tinker.train import TINKER_PROJECT
 
 
@@ -45,6 +45,7 @@ class EvalConfig:
     grader_parallel: int = 6  # each grading starts rewardkit, ~4 CPU-s: 6 fits a 4-CPU allocation
     grader_attempts: int = 3
     grader_timeout_s: float = 900.0
+    verifier_backend: VerifierBackend = "local"
     max_groups_in_flight: int = 35  # every task at once, as the trainer's evaluator does
     # The training run (outputs/rl/<train_run>) whose W&B run gets this evaluation's summary, as
     # <wandb_prefix>/*; None logs nothing to W&B.
@@ -52,6 +53,7 @@ class EvalConfig:
     # The summary keys' prefix in that W&B run; None: final_eval/k<samples>. Give an evaluation of an earlier
     # checkpoint its own (e.g. eval_step9/k16), or it overwrites the final checkpoint's.
     wandb_prefix: str | None = None
+    checkpoint_step: int | None = None  # for weights absent from the training run's checkpoints.jsonl
     judge: str | None = None  # None: each task's own judge (anthropic/claude-sonnet-5-5, the benchmark's)
     # The Tinker project the sampling session is created in. It must be the checkpoint's: Tinker refuses a
     # checkpoint from another project (403). The default is the training runs' p2c-post-train; None:
@@ -80,6 +82,7 @@ async def evaluate(cfg: EvalConfig) -> dict:
         grader_parallel=cfg.grader_parallel,
         grader_attempts=cfg.grader_attempts,
         grader_timeout_s=cfg.grader_timeout_s,
+        verifier_backend=cfg.verifier_backend,
         judge=cfg.judge,
     )
     dataset, _ = await builder()
@@ -152,7 +155,9 @@ async def evaluate(cfg: EvalConfig) -> dict:
     return summary
 
 
-def log_to_wandb(train_run: str, summary: dict, prefix: str | None = None) -> str | None:
+def log_to_wandb(
+    train_run: str, summary: dict, prefix: str | None = None, checkpoint_step: int | None = None
+) -> str | None:
     """Add the evaluation's summary to the training run's W&B run (p2c_wandb_run.json in its log folder)."""
     folder = REPO / "outputs" / "rl" / train_run
     identity_path = next(
@@ -165,24 +170,37 @@ def log_to_wandb(train_run: str, summary: dict, prefix: str | None = None) -> st
     import wandb  # noqa: PLC0415
 
     identity = json.loads(identity_path.read_text())
+    step = checkpoint_for_eval(folder, summary["model_path"], checkpoint_step)
     run = wandb.init(project=identity["project"], entity=identity["entity"], id=identity["id"], resume="must")
-    prefix = prefix or f"final_eval/k{summary['samples']}"
-    run.summary.update(
-        {
-            f"{prefix}/{key}": summary[key]
-            for key in ("reward", "core", "rationale", "passed", "tasks", "rollouts_graded", "judge_usd")
-        }
-        | {f"{prefix}/model_path": summary["model_path"], f"{prefix}/dataset": summary["dataset"]}
-    )
-    url = run.url
-    run.finish()
-    return url
+    try:
+        fields = ("reward", "core", "rationale", "passed", "tasks", "rollouts_graded", "judge_usd")
+        scores = {k: summary[k] for k in fields}
+        summary_prefix = prefix or f"final_eval/k{summary['samples']}"
+        summary_values = scores | {k: summary[k] for k in ("model_path", "dataset")}
+        run.summary.update({f"{summary_prefix}/{k}": v for k, v in summary_values.items()})
+        if step is None:
+            print("W&B summary saved. Set checkpoint_step to chart these external weights.", file=sys.stderr)
+        else:
+            section = prefix or f"standalone_k{summary['samples']}"
+            define_charts(run, section)
+            # An earlier checkpoint can be evaluated after training finishes. Append the measurement
+            # at the next W&B event using its own checkpoint coordinate.
+            history = {f"{section}/{k}": v for k, v in scores.items() if v is not None}
+            run.log(history | {CHECKPOINT_STEP: step})
+        return run.url
+    finally:
+        run.finish()
 
 
 async def cli_main(cfg: EvalConfig) -> int:
+    if problems := verifier_requirements(cfg.verifier_backend):
+        print(*problems, sep="\n", file=sys.stderr)
+        return 2
+    if cfg.train_run and cfg.checkpoint_step is not None:
+        checkpoint_for_eval(REPO / "outputs" / "rl" / cfg.train_run, cfg.model_path, cfg.checkpoint_step)
     for key in ("TINKER_API_KEY", "ANTHROPIC_API_KEY"):
         if not os.environ.get(key):
-            print(f"error: {key} is not set (source ~/.api_keys in the same command)", file=sys.stderr)
+            print(f"{key} is missing. The launch script loads ~/.api_keys.", file=sys.stderr)
             return 2
     loop, task = asyncio.get_running_loop(), asyncio.current_task()
     for sig in (signal.SIGTERM, signal.SIGHUP):
@@ -190,7 +208,7 @@ async def cli_main(cfg: EvalConfig) -> int:
     summary = await evaluate(cfg)
     print(json.dumps({k: v for k, v in summary.items() if k != "by_task"}, indent=1))
     if cfg.train_run:
-        print("W&B:", log_to_wandb(cfg.train_run, summary, cfg.wandb_prefix))
+        print("W&B:", log_to_wandb(cfg.train_run, summary, cfg.wandb_prefix, cfg.checkpoint_step))
     return 0
 
 

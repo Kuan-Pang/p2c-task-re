@@ -85,6 +85,7 @@ from p2c_task_re.exp_oracle.config import OracleProfile
 from p2c_task_re.harbor_agent import SOLVER_THREADS, SingleShotAgent, harbor_name, solver_spec
 from p2c_task_re.harbor_atlas_agent import EPISODE_THREADS, AtlasAgent
 from p2c_task_re.llm import RoleSpec, SolverEffort
+from p2c_task_re.stages.package import strip_canary
 
 AGENT = "p2c_task_re.harbor_agent:SingleShotAgent"
 AGENT_NAME = SingleShotAgent.name()  # what Harbor's viewer lists the agent as
@@ -137,6 +138,27 @@ def unique(specs: Sequence[RoleSpec]) -> list[RoleSpec]:
     return list(seen.values())
 
 
+def judge_question_mismatches(dataset: Path | str) -> list[str]:
+    """Tasks of `dataset` whose judge would see a question other than the solver's.
+
+    The judge's question is tests/question.md (the legacy grader reads it at grading time) and, in a
+    rewardkit dataset, the copy set into tests/{core,rationale}/judge_prompt.md when it was repackaged. Both
+    must be instruction.md without its canary line; a variant that cut instruction.md and kept the shipped
+    tests/ would show the judge the premises the solver was not given."""
+    bad = []
+    for tests in sorted(Path(dataset).glob("*/tests")):
+        task = tests.parent
+        if not (task / "instruction.md").is_file() or not (tests / "question.md").is_file():
+            continue
+        solver = strip_canary((task / "instruction.md").read_text(encoding="utf-8"))
+        prompts = [p.read_text(encoding="utf-8") for p in tests.glob("*/judge_prompt.md")]
+        if (tests / "question.md").read_text(encoding="utf-8") != solver or any(
+            f"<question>\n{solver.strip()}\n</question>" not in p for p in prompts
+        ):
+            bad.append(task.name)
+    return bad
+
+
 def max_atlas_trials() -> int:
     """The most atlas trials an atlas job may run at once (`-n`): the episode pool less `SPARE_THREADS`."""
     return EPISODE_THREADS - SPARE_THREADS
@@ -173,6 +195,12 @@ def job_config(
     dataset = Path(dataset)
     if not dataset.is_dir():
         raise ValueError(f"the dataset folder {dataset} does not exist")
+    if mismatched := judge_question_mismatches(dataset):
+        raise ValueError(
+            f"{len(mismatched)} task(s) of {dataset} would show the judge a question other than the solver's "
+            f"instruction.md (e.g. {', '.join(mismatched[:3])}): tests/question.md and any baked "
+            "judge_prompt.md must be instruction.md without its canary line; rebuild the dataset"
+        )
     for label, value in (("job name", job_name), ("dataset folder name", dataset.name)):
         if "__" in value:
             raise ValueError(f"the {label} {value!r} holds '__', which Harbor splits its result keys on")

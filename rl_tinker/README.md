@@ -17,17 +17,23 @@ The trainer is tinker-cookbook's `rl.train`. This project adds the env, the data
 cd rl_tinker && uv sync          # tinker 0.40.1, tinker-cookbook 0.7.1, harbor-rewardkit 0.2.4 (+ torch)
 ```
 
-The repo's own venv must exist too (`uv sync` at the repo root): test.sh's `finalize.py` runs on its python,
-as it does under Harbor. The Qwen3.8 tokenizer is downloaded from Hugging Face on first use.
+Install the repository's verifier environment with `uv sync --locked --extra harbor` at the repo root.
+The Qwen3.8 tokenizer is downloaded from Hugging Face on first use.
 
 ## Run
 
+Run the launcher from the repository root. Both `train` and `eval` read the current
+`~/.api_keys` on the execution host. Set `API_KEYS` to use another credentials file.
+In Slurm, invoke the launcher inside the batch script so rotations made while the job is queued take effect.
+
 ```bash
-set -a; source ~/.api_keys >/dev/null 2>&1; set +a                       # TINKER_API_KEY, ANTHROPIC_API_KEY
-cd rl_tinker && uv run p2c-rl-train run_name=rr106-medium dry_run=True    # layout only: no Tinker, no judge
-cd rl_tinker && uv run p2c-rl-train run_name=rr106-pilot max_steps=1 groups_per_batch=2 test_dataset=None
-cd rl_tinker && setsid nohup uv run p2c-rl-train run_name=rr106-medium > ../outputs/logs/rr106-medium.log 2>&1 &
+bash rl_tinker/scripts/launch.sh train dataset=/path/to/train test_dataset=/path/to/eval dry_run=True
 ```
+
+The launcher selects `verifier_backend=harbor`. Harbor loads each task, stages the submitted
+`answer.json` into a fresh verifier environment, and writes the native trial's verifier logs.
+The model sends one text answer and has no shell tools. Use `verifier_backend=local` to reproduce a
+run that used the original direct-script grader. The Python entry points keep that compatibility default.
 
 Arguments are chz `key=value` pairs; see `CLIConfig` in `src/p2c_rl_tinker/train.py`. The defaults:
 
@@ -67,9 +73,27 @@ The run folder is `outputs/rl/<run_name>/` (gitignored). It holds:
 **Reading metrics.jsonl.**
 - **`env/all/*` covers only the groups that trained.** The cookbook drops constant-reward groups (all 0 or all
   1) before it computes these, so `env/all/reward/total` is not the batch mean.
-- **For whole-batch numbers,** use the `test/*` evaluations, which are not filtered, or `grades/*/*/`.
+- **For whole-batch numbers,** the W&B `train/*` and `eval/*` panels read the per-rollout summaries
+  before flat groups are dropped. Both use the checkpoint that produced the answers as their horizontal axis.
 - **Rates:** read `cut_off`, `grade_failed`, `gated`, `within_word_cap` and `tool_markup`. `stop/*` and
   `group_fill` are flags on the rollouts that have them, so their mean is always 1.
+
+### W&B charts
+
+| Question | Series |
+|---|---|
+| Did answers improve on held-out tasks? | `eval/reward`, `eval/pass_rate`, `eval/core`, `eval/rationale` |
+| How often does the explanation miss its threshold when the core answer meets its own? | `eval/rationale_miss_given_high_core` |
+| How often did all answers to a training question earn the same reward? | `train/flat_group_rate`, `train/mean_group_reward_range` |
+| Is the model using more tokens or hitting the cap? | `train/sampled_tokens`, `eval/answer_words`, `eval/cutoff_rate` |
+| How many answers were graded successfully, and at what judge cost? | `eval/graded_rollouts`, `eval/grader_failure_rate`, `cost/judge_usd` |
+
+Quality metrics average successfully graded answers, including format failures scored as zero.
+Judge failures count toward the failure rate. The rationale-miss series omits checkpoints where no answer
+met the core threshold. A standalone evaluation linked to a training run adds a history point for the
+evaluated weights under `standalone_k<samples>/*`. Set `compute_post_kl=True` to plot
+`train/post_update_kl`, an estimate of how far token probabilities move in one optimizer step.
+This uses additional Tinker scoring calls and defaults to off.
 
 ## The reward, briefly
 

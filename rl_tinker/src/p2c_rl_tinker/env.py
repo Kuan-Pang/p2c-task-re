@@ -50,7 +50,7 @@ from tinker_cookbook.rl.types import (
 )
 from tinker_cookbook.tokenizer_utils import Tokenizer, get_tokenizer
 
-from p2c_rl_tinker.grader import GradeFailed, Grader, GraderConfig
+from p2c_rl_tinker.grader import GradeFailed, Grader, GraderConfig, VerifierBackend
 from p2c_rl_tinker.tasks import Task, load_tasks
 
 THINK_END = "</think>"
@@ -295,6 +295,7 @@ class P2CDatasetBuilder(RLDatasetBuilder):
     grader_parallel: int = 6  # each grading starts rewardkit, ~4 CPU-s: 6 fits a 4-CPU allocation
     grader_attempts: int = 3
     grader_timeout_s: float = 900.0
+    verifier_backend: VerifierBackend = "local"
     judge: str | None = None  # the training reward's judge (GraderConfig.judge); None: each task's own
     test_judge: str | None = None  # the held-out set's judge; None: each task's own (the benchmark's)
 
@@ -310,6 +311,7 @@ class P2CDatasetBuilder(RLDatasetBuilder):
             max_parallel=self.grader_parallel,
             attempts=self.grader_attempts,
             timeout_s=self.grader_timeout_s,
+            verifier_backend=self.verifier_backend,
             judge=judge,
         )
 

@@ -67,6 +67,20 @@ def test_a_failed_repackaging_leaves_nothing_behind(tmp_path: Path) -> None:
         rewardkit.repackage(source, tmp_path / "out")
 
 
+def test_a_judge_question_that_is_not_the_solvers_question_is_refused(tmp_path: Path) -> None:
+    # a definitions-only cut of instruction.md that kept the shipped question.md would let the judge read
+    # premises the solver never saw
+    source = tmp_path / "source"
+    shutil.copytree(EXAMPLES, source)
+    instruction = source / F2 / "instruction.md"
+    instruction.write_text(instruction.read_text().replace("# Background", "# Background\n\nCut.", 1))
+    with pytest.raises(package.PackageError, match="question.md must be instruction.md"):
+        rewardkit.repackage(source, tmp_path / "out")
+    assert not (tmp_path / "out").exists()
+    (source / F2 / "tests" / "question.md").write_text(package.strip_canary(instruction.read_text()))
+    assert [task.name for task in rewardkit.repackage(source, tmp_path / "out")] == [F2, F4, F5]
+
+
 def test_a_copy_that_fails_midway_leaves_nothing_behind(tmp_path: Path, monkeypatch) -> None:
     copied = []
     real_copy = shutil.copyfile
@@ -565,6 +579,15 @@ def test_a_job_config_lists_one_agent_per_model_under_harbors_names(tmp_path: Pa
         harbor_job.job_config(tmp_path / "some__set", specs[:1], job_name="a")
     with pytest.raises(ValueError, match="does not exist"):
         harbor_job.job_config(tmp_path / "missing", specs[:1], job_name="a")
+    leaky = tmp_path / "leaky"  # the judge's question is not the solver's: refused before a job is written
+    rewardkit.repackage(EXAMPLES, leaky)
+    assert harbor_job.judge_question_mismatches(leaky) == []
+    for name in ("instruction.md", "tests/question.md"):
+        cut = leaky / F2 / name
+        cut.write_text(cut.read_text().replace("# Background", "# Background\n\nCut.", 1))
+    assert harbor_job.judge_question_mismatches(leaky) == [F2]  # question.md agrees, the baked prompt does not
+    with pytest.raises(ValueError, match="question other than the solver's"):
+        harbor_job.job_config(leaky, specs[:1], job_name="a")
     off_roster = specs[0].model_copy(update={"max_tokens": 1000})
     with pytest.raises(ValueError, match="differs from what the agent will run"):
         harbor_job.job_config(data, [off_roster], job_name="a")

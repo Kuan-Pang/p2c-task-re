@@ -1,8 +1,6 @@
 """Train a LoRA of Qwen3.8-27B with RL on a rewardkit dataset, on the Tinker API (docs/tinker_rl_plan.md).
 
-    set -a; source ~/.api_keys >/dev/null 2>&1; set +a          # TINKER_API_KEY and ANTHROPIC_API_KEY
-    cd rl_tinker && uv run p2c-rl-train run_name=rr106-medium dry_run=True     # no Tinker call, no judge
-    cd rl_tinker && uv run p2c-rl-train run_name=rr106-medium                 # the run
+    bash rl_tinker/scripts/launch.sh train dataset=/path/to/train test_dataset=/path/to/eval dry_run=True
 
 Arguments are chz `key=value` pairs (the fields of CLIConfig). Sampling and training run on Tinker; the
 environment (prompt rendering, answer parsing, grading with each task's test.sh and the Claude judge) runs
@@ -23,7 +21,6 @@ import importlib.metadata
 import importlib.util
 import json
 import os
-import shutil
 import signal
 import sys
 from datetime import UTC, datetime
@@ -38,7 +35,8 @@ from tinker_cookbook.rl.train import Config
 from tinker_cookbook.rl.train import main as train_main
 
 from p2c_rl_tinker.env import P2CDatasetBuilder, _renderer
-from p2c_rl_tinker.grader import OWN_VENV_BIN, REPO, REPO_VENV_BIN
+from p2c_rl_tinker.grader import OWN_VENV_BIN, REPO, VerifierBackend, verifier_requirements
+from p2c_rl_tinker.reporting import judge_summary, training_charts
 
 RECIPE = "p2c_rl_tinker"
 
@@ -97,6 +95,8 @@ class CLIConfig:
     grader_parallel: int = 6  # each grading starts rewardkit, ~4 CPU-s: 6 fits a 4-CPU allocation
     grader_attempts: int = 3
     grader_timeout_s: float = 900.0
+    verifier_backend: VerifierBackend = "local"  # launch.sh selects Harbor for new runs
+    compute_post_kl: bool = False  # rescore optimized sequences once to measure the policy update
     wandb_project: str | None = WANDB_PROJECT  # None turns W&B off
     # The Tinker project the session goes in: an id from the Tinker console (projects cannot be created
     # through the API). The default is p2c-post-train; None: TINKER_PROJECT_ID if set, else the organization's
@@ -140,6 +140,7 @@ def build_config(cli: CLIConfig) -> Config:
         grader_parallel=cli.grader_parallel,
         grader_attempts=cli.grader_attempts,
         grader_timeout_s=cli.grader_timeout_s,
+        verifier_backend=cli.verifier_backend,
         judge=cli.judge,
         test_judge=cli.test_judge,
     )
@@ -160,6 +161,7 @@ def build_config(cli: CLIConfig) -> Config:
         wandb_name=cli.run_name if cli.wandb_project else None,
         session_name=cli.run_name,
         loss_fn="importance_sampling",
+        compute_post_kl=cli.compute_post_kl,
         lora_rank=cli.lora_rank,
         temperature=1.0,
         remove_constant_reward_groups=True,
@@ -175,19 +177,13 @@ def build_config(cli: CLIConfig) -> Config:
 
 def preflight(cli: CLIConfig) -> list[str]:
     """What would stop the run, before anything is billed."""
-    problems = []
+    problems = verifier_requirements(cli.verifier_backend)
     for key in ("TINKER_API_KEY", "ANTHROPIC_API_KEY"):
         if not os.environ.get(key):
-            problems.append(f"{key} is not set (source ~/.api_keys in the same command)")
-    if not (REPO_VENV_BIN / "python3").exists():
-        problems.append(f"{REPO_VENV_BIN}/python3 is missing: run `uv sync` in {REPO}")
-    if not (OWN_VENV_BIN / "rewardkit").exists():
-        problems.append(f"{OWN_VENV_BIN}/rewardkit is missing: run `uv sync` in {REPO / 'rl_tinker'}")
+            problems.append(f"{key} is missing. The launch script loads ~/.api_keys.")
     for judge in {cli.judge, cli.test_judge} - {None}:
         if judge.startswith("openai/") and not os.environ.get("OPENAI_API_KEY"):
             problems.append(f"OPENAI_API_KEY is not set, and the judge is {judge}")
-    if shutil.which("bash") is None:
-        problems.append("bash is not on PATH")
     if cli.wandb_project:
         if importlib.util.find_spec("wandb") is None:
             problems.append("wandb_project is set but wandb is not installed (`uv add wandb` in rl_tinker)")
@@ -222,10 +218,8 @@ async def check_tinker_project(project_id: str) -> str | None:
     return None
 
 
-async def report_spend(log_path: Path, record: dict) -> None:
-    """Every minute: the judge's running spend (grades/judge_spend.json) into the W&B run's summary, and the
-    run's p2c record (layout, versions) into its config once."""
-    pushed = False
+async def report_spend(log_path: Path) -> None:
+    """Refresh the judge's W&B summary while long batches are in progress."""
     while True:
         await asyncio.sleep(60)
         try:
@@ -234,16 +228,7 @@ async def report_spend(log_path: Path, record: dict) -> None:
             run = wandb.run
             if run is None:
                 continue
-            if not pushed:
-                run.config.update({"p2c": record}, allow_val_change=True)
-                identity = {"id": run.id, "project": run.project, "entity": run.entity, "url": run.url}
-                (log_path / "p2c_wandb_run.json").write_text(json.dumps(identity) + "\n")  # for p2c-rl-eval
-                pushed = True
-            for folder, prefix in (("grades", "judge"), ("grades_heldout", "judge_heldout")):
-                spend_path = log_path / folder / "judge_spend.json"
-                if spend_path.is_file():
-                    spend = json.loads(spend_path.read_text())
-                    run.summary.update({f"{prefix}/{k}": v for k, v in spend.items()})
+            run.summary.update(judge_summary(log_path))
         except Exception as exc:  # logging must never stop the run
             print(f"report_spend: {type(exc).__name__}: {exc}", file=sys.stderr)
 
@@ -263,6 +248,7 @@ LAYOUT_FIELDS = (
     "test_group_size",
     "judge",
     "test_judge",
+    "verifier_backend",
 )
 
 
@@ -270,7 +256,7 @@ def versions() -> dict:
     """The training and grading stack this run used."""
     found = {
         name: importlib.metadata.version(name)
-        for name in ("tinker", "tinker-cookbook", "harbor-rewardkit", "litellm")
+        for name in ("tinker", "tinker-cookbook", "harbor", "harbor-rewardkit", "litellm", "wandb")
     }
     found["rewardkit_bin"] = str(OWN_VENV_BIN / "rewardkit")
     return found
@@ -282,6 +268,7 @@ def record_config(log_path: Path, cli: CLIConfig, layout: dict) -> dict:
     path = log_path / "p2c_config.json"
     if path.is_file():
         first = json.loads(path.read_text())["cli"]
+        first.setdefault("verifier_backend", "local")  # records predating native verification
         changed = {
             k: (first.get(k), record["cli"][k]) for k in LAYOUT_FIELDS if first.get(k) != record["cli"][k]
         }
@@ -349,16 +336,15 @@ async def cli_main(cli: CLIConfig) -> int:
     cli_utils.check_log_dir(config.log_path, behavior_if_exists=cli.behavior_if_log_dir_exists)
     Path(config.log_path).mkdir(parents=True, exist_ok=True)
     record = record_config(Path(config.log_path), cli, layout)
-    spend_task = (
-        asyncio.create_task(report_spend(Path(config.log_path), record)) if cli.wandb_project else None
-    )
+    spend_task = asyncio.create_task(report_spend(Path(config.log_path))) if cli.wandb_project else None
     # SIGTERM / SIGHUP (kill, scancel) cancel the run like Ctrl-C does, so that the graders' test.sh process
     # groups are killed (grader.Grader._run) instead of running on and billing the judge.
     loop, run = asyncio.get_running_loop(), asyncio.current_task()
     for sig in (signal.SIGTERM, signal.SIGHUP):
         loop.add_signal_handler(sig, run.cancel)
     try:
-        await train_main(config)
+        with training_charts(record):
+            await train_main(config)
     except asyncio.CancelledError:
         print(
             f"stopped by a signal; resume with run_name={cli.run_name} behavior_if_log_dir_exists=resume",

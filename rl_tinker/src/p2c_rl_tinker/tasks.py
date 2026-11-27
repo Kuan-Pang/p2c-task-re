@@ -4,31 +4,17 @@ tests/ grade its answer.
     tasks = load_tasks("outputs/datasets/m1_atlas_rr106_defs_rewardkit")
     tasks[0].prompt        # instruction.md without its canary line: the single-shot agent's one user message
 
-The prompt is what Harbor gives the single-shot agent (`p2c_task_re.harbor_agent.SingleShotAgent`):
-instruction.md through Harbor's `strip_canary`, copied below so this project does not depend on Harbor.
-tests/test_tasks.py checks the copy against Harbor's own function on every task of both datasets.
+Harbor loads the task definition and provides the same instruction it gives a single-shot agent.
+The training adapter consumes this text without starting a Harbor agent or environment.
 """
 
 from __future__ import annotations
 
-import re
-import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
-# harbor 0.26.0, harbor/models/task/task.py:12-31
-_CANARY_LINE_RE = re.compile(r"^(<!--.*canary.*-->|#.*canary.*)$", re.IGNORECASE)
-
-
-def strip_canary(text: str) -> str:
-    """Harbor's `strip_canary`: drop the leading canary comment lines and the blank lines after them."""
-    lines = text.split("\n")
-    idx = 0
-    while idx < len(lines) and _CANARY_LINE_RE.match(lines[idx].strip()):
-        idx += 1
-    while idx < len(lines) and lines[idx].strip() == "":
-        idx += 1
-    return "\n".join(lines[idx:])
+from harbor.models.task.task import Task as HarborTask
+from harbor.models.task.task import strip_canary as strip_canary
 
 
 @dataclass(frozen=True)
@@ -55,19 +41,22 @@ def load_tasks(dataset: Path | str) -> list[Task]:
         raise ValueError(f"the dataset folder {root} does not exist")
     tasks = []
     for folder in sorted(p for p in root.iterdir() if (p / "task.toml").is_file()):
-        for needed in ("instruction.md", "tests/test.sh"):
-            if not (folder / needed).is_file():
-                raise ValueError(f"{folder} has no {needed}")
-        meta = tomllib.loads((folder / "task.toml").read_text())
-        metadata = meta.get("metadata", {})
-        prompt = strip_canary((folder / "instruction.md").read_text())
+        try:
+            task = HarborTask(folder)
+        except (OSError, ValueError) as exc:
+            raise ValueError(f"invalid Harbor task {folder}: {exc}") from exc
+        if task.has_steps:
+            raise ValueError(f"{folder} declares task steps. The training adapter expects one instruction.")
+        if not (folder / "tests/test.sh").is_file():
+            raise ValueError(f"{folder} has no tests/test.sh")
+        metadata = task.config.metadata
         tasks.append(
             Task(
                 name=folder.name,
                 folder=folder,
                 family=str(metadata.get("family", "unknown")),
                 paper_id=str(metadata.get("paper_id", "")),
-                prompt=prompt,
+                prompt=task.instruction,
             )
         )
     if not tasks:

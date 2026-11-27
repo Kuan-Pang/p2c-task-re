@@ -101,7 +101,10 @@ def test_the_base_model_is_the_default():
 @pytest.mark.parametrize(
     ("prefix", "expected"), [(None, "final_eval/k16"), ("eval_step9/k16", "eval_step9/k16")]
 )
-def test_the_summary_goes_to_the_training_runs_wandb_run(tmp_path, monkeypatch, prefix, expected):
+@pytest.mark.parametrize("checkpoint_step", [None, 9])
+def test_the_summary_goes_to_the_training_runs_wandb_run(
+    tmp_path, monkeypatch, prefix, expected, checkpoint_step
+):
     import sys
     import types
 
@@ -109,10 +112,17 @@ def test_the_summary_goes_to_the_training_runs_wandb_run(tmp_path, monkeypatch, 
     folder.mkdir(parents=True)
     (folder / "p2c_wandb_run.json").write_text(json.dumps({"project": "p", "entity": "e", "id": "abc"}))
     logged = {}
+    history = []
 
     class Run:
         url = "https://wandb/run/abc"
         summary = types.SimpleNamespace(update=lambda d: logged.update(d))
+
+        def define_metric(self, name, **kwargs):
+            pass
+
+        def log(self, values):
+            history.append(values)
 
         def finish(self):
             logged["finished"] = True
@@ -135,7 +145,12 @@ def test_the_summary_goes_to_the_training_runs_wandb_run(tmp_path, monkeypatch, 
         "model_path": "tinker://x",
         "dataset": "d",
     }
-    assert evaluate.log_to_wandb("run", summary, prefix) == Run.url
+    assert evaluate.log_to_wandb("run", summary, prefix, checkpoint_step=checkpoint_step) == Run.url
     assert logged["init"] == {"project": "p", "entity": "e", "id": "abc", "resume": "must"}
     assert logged[f"{expected}/reward"] == 0.4 and logged[f"{expected}/model_path"] == "tinker://x"
     assert all(k.startswith(expected) for k in logged if k not in ("init", "finished")) and logged["finished"]
+    if checkpoint_step is None:
+        assert history == []
+    else:
+        assert history[0]["checkpoint_step"] == 9
+        assert history[0][f"{prefix or 'standalone_k16'}/reward"] == 0.4

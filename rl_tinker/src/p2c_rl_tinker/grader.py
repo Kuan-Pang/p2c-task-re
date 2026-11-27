@@ -1,4 +1,4 @@
-"""Grade one answer with its task's own tests/test.sh, the script Harbor runs as the verifier.
+"""Grade one answer with its task's own tests/test.sh, directly or through Harbor's native Verifier.
 
     grader = Grader(GraderConfig(work_dir="outputs/rl/run1/grades"))
     grade = await grader.grade(task, answer_text)      # Grade, or GradeFailed after `attempts` tries
@@ -32,6 +32,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import json
+import math
 import os
 import random
 import shutil
@@ -41,6 +42,7 @@ import time
 import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Literal
 
 from p2c_rl_tinker.tasks import Task
 
@@ -49,10 +51,26 @@ REPO_VENV_BIN = REPO / ".venv" / "bin"
 OWN_VENV_BIN = Path(sys.executable).parent  # not resolved: the venv's python is a symlink out of it
 JUDGE_FAILED = 3  # finalize.py finish: a vote failed, reward.json removed
 KEYS = ("reward", "core", "rationale", "valid_answer", "passed")
+VerifierBackend = Literal["local", "harbor"]
+HARBOR_STOP_GRACE_S = 10
 
 
 class GradeFailed(RuntimeError):
     """No grade after every attempt: the rollout has no reward (not a zero)."""
+
+
+def verifier_requirements(backend: VerifierBackend) -> list[str]:
+    """Local runtime dependencies, checked before requesting any model samples."""
+    problems = []
+    if not (REPO_VENV_BIN / "python3").exists():
+        problems.append(f"The verifier needs the repository Python environment in {REPO}.")
+    if backend == "harbor" and not (REPO_VENV_BIN / "harbor").is_file():
+        problems.append(f"The native verifier needs `uv sync --locked --extra harbor` in {REPO}.")
+    if not (OWN_VENV_BIN / "rewardkit").is_file():
+        problems.append(f"The grader needs `uv sync --locked` in {REPO / 'rl_tinker'}.")
+    if shutil.which("bash") is None:
+        problems.append("bash is missing from PATH.")
+    return problems
 
 
 @dataclass(frozen=True)
@@ -68,6 +86,11 @@ class GraderConfig:
     # The judge for every judged criterion (rewardkit's REWARDKIT_JUDGE, a litellm model name such as
     # "openai/gpt-6.1-terra"); None keeps each task's own (its rubric.toml: anthropic/claude-sonnet-5-5).
     judge: str | None = None
+    verifier_backend: VerifierBackend = "local"
+
+    def __post_init__(self) -> None:
+        if self.verifier_backend not in ("local", "harbor"):
+            raise ValueError(f"Unknown verifier backend: {self.verifier_backend!r}")
 
 
 @dataclass
@@ -227,36 +250,80 @@ class Grader:
         return partial
 
     async def _run(self, task: Task, scratch: Path) -> tuple[int | str, str]:
-        """test.sh's exit status (or "timeout") and its output."""
+        """Verifier exit status (or "timeout") and its output."""
+        native = self.config.verifier_backend == "harbor"
+        command = (
+            (
+                str(REPO_VENV_BIN / "python"),
+                str(Path(__file__).with_name("harbor_verifier.py")),
+                str(task.folder),
+                str(scratch),
+            )
+            if native
+            else ("bash", str(task.tests / "test.sh"))
+        )
         process = await asyncio.create_subprocess_exec(
-            "bash",
-            str(task.tests / "test.sh"),
+            *command,
             env=self.environment(task.tests, scratch),
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.STDOUT,
             start_new_session=True,  # its own process group, so a timeout ends rewardkit too
         )
+        communication = asyncio.create_task(process.communicate())
+        status: int | str
         try:
-            out, _ = await asyncio.wait_for(process.communicate(), self.config.timeout_s)
+            out, _ = await asyncio.wait_for(asyncio.shield(communication), self.config.timeout_s)
+            status = process.returncode if process.returncode is not None else -1
+            if native and status == 124:
+                status = "timeout"
         except (TimeoutError, asyncio.CancelledError) as exc:
             with contextlib.suppress(ProcessLookupError):
-                os.killpg(process.pid, signal.SIGKILL)
-            await process.wait()
+                if native:
+                    # LocalEnvironment's commands have their own process groups. Let its cancellation
+                    # handler reap the active command and its children before the helper exits.
+                    process.terminate()
+                else:
+                    os.killpg(process.pid, signal.SIGKILL)
+            try:
+                out, _ = await asyncio.wait_for(asyncio.shield(communication), HARBOR_STOP_GRACE_S)
+            except TimeoutError:
+                # The native local runner is Linux-only. If its Python helper is stuck, stop it from
+                # spawning new commands and kill its active command groups before reaping the helper.
+                with contextlib.suppress(ProcessLookupError):
+                    os.kill(process.pid, signal.SIGSTOP)
+                    children = Path(f"/proc/{process.pid}/task/{process.pid}/children")
+                    if native and children.is_file():
+                        for child in children.read_text().split():
+                            with contextlib.suppress(ProcessLookupError):
+                                os.killpg(int(child), signal.SIGKILL)
+                    os.killpg(process.pid, signal.SIGKILL)
+                out, _ = await communication
+                if native:
+                    shutil.rmtree(scratch / "harbor-verifier-env", ignore_errors=True)
             if isinstance(exc, asyncio.CancelledError):
                 raise
-            return "timeout", f"test.sh ran past {self.config.timeout_s} s"
-        return process.returncode if process.returncode is not None else -1, out.decode(errors="replace")
+            status = "timeout"
+            out += f"\nVerifier ran past {self.config.timeout_s} s".encode()
+        log = scratch / "verifier" / "test-stdout.txt"
+        if native and log.is_file():
+            out = log.read_bytes() + b"\n" + out
+        return status, out.decode(errors="replace")
 
     @staticmethod
     def _read(scratch: Path) -> tuple[dict, dict] | None:
         reward_path = scratch / "verifier" / "reward.json"
         if not reward_path.is_file():
             return None
-        rewards = json.loads(reward_path.read_text())
-        if not set(KEYS) <= set(rewards):
-            return None
         details_path = scratch / "verifier" / "reward-details.json"
-        details = json.loads(details_path.read_text()) if details_path.is_file() else {}
+        try:
+            rewards = json.loads(reward_path.read_text())
+            details = json.loads(details_path.read_text()) if details_path.is_file() else {}
+        except (UnicodeError, json.JSONDecodeError):
+            return None
+        if not isinstance(rewards, dict) or not isinstance(details, dict):
+            return None
+        if any(not isinstance(rewards.get(k), (float, int)) or not math.isfinite(rewards[k]) for k in KEYS):
+            return None
         return rewards, details
 
     @staticmethod
@@ -268,5 +335,5 @@ class Grader:
             return None
         try:
             return judge_usd(json.loads(details_path.read_text()))
-        except (json.JSONDecodeError, AttributeError):
+        except (UnicodeError, json.JSONDecodeError, AttributeError):
             return None

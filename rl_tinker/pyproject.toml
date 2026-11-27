@@ -12,6 +12,7 @@ dependencies = [
     "tinker-cookbook==0.7.1",
     "harbor-rewardkit==0.2.4",
     "wandb>=0.19",
+    "harbor==0.26.0",
 ]
 
 [project.scripts]

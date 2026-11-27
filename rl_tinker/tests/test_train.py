@@ -50,6 +50,13 @@ def test_the_pilot_arguments_parse():
     assert config.log_path.endswith("outputs/rl/t")
 
 
+def test_native_verifier_applies_to_both_splits_and_policy_drift_is_opt_in():
+    config = train.build_config(cli(verifier_backend="harbor", compute_post_kl=True))
+    assert config.dataset_builder.grader_config().verifier_backend == "harbor"
+    assert config.dataset_builder.grader_config(held_out=True).verifier_backend == "harbor"
+    assert config.compute_post_kl and not train.build_config(cli()).compute_post_kl
+
+
 def test_preflight_names_missing_keys_and_wandb_credentials(monkeypatch):
     monkeypatch.delenv("TINKER_API_KEY", raising=False)
     monkeypatch.setenv("ANTHROPIC_API_KEY", "x")

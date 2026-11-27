@@ -7,6 +7,7 @@ import subprocess
 
 import pytest
 from conftest import HELD_OUT, REPO, TRAIN, needs
+from harbor.models.task.task import Task as HarborTask
 
 from p2c_rl_tinker.tasks import load_tasks, strip_canary
 
@@ -18,6 +19,24 @@ def test_strip_canary_drops_the_marker_and_the_blank_lines_after_it():
     assert strip_canary(text) == "# Background\n\nText\n"
     assert strip_canary("# Background\n") == "# Background\n"
     assert strip_canary("# a canary comment\n<!-- CANARY -->\nBody") == "Body"
+
+
+def test_loads_a_single_turn_harbor_task_and_honors_its_verifier_file_rules(tmp_path):
+    folder = tmp_path / "addition"
+    tests = folder / "tests"
+    tests.mkdir(parents=True)
+    (folder / "environment").mkdir()
+    (folder / "task.toml").write_text('schema_version = "1.4"\n')
+    (folder / "instruction.md").write_text("<!-- CANARY -->\n\nWhat is 2 + 3?\n")
+    (tests / "test.sh").write_text("exit 1\n")  # Loading a task only reads its definition.
+
+    (loaded,) = load_tasks(tmp_path)
+    assert loaded.prompt == HarborTask(folder).instruction == "What is 2 + 3?\n"
+    assert (loaded.name, loaded.family, loaded.paper_id) == ("addition", "unknown", "")
+
+    (tests / ".harborignore").write_text("test.sh\n")
+    with pytest.raises(ValueError, match=r"test\.sh"):
+        load_tasks(tmp_path)
 
 
 @needs(TRAIN)

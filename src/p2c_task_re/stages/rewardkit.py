@@ -14,7 +14,9 @@ writes:
     tests/core/answer.py           F1-F4, F6: one programmatic criterion, `grade.score_core` against gold.json
     tests/core/rubric.toml         F5, F7: a judge file of the rubric's `core: true` criteria, equal weights
     tests/rationale/rubric.toml    a judge file holding the other criteria, weighted by their points
-    tests/{core,rationale}/judge_prompt.md   the judge's instructions with the task's question.md set in
+    tests/{core,rationale}/judge_prompt.md   the judge's instructions with the task's question.md set in;
+                                   question.md must be instruction.md without its canary line (as
+                                   stages.package requires), so the judge sees what the solver sees
     tests/valid_answer.py          reported, not scored: the answer parses and stays within the word cap
     tests/finalize.py              the code around rewardkit: an unusable answer scores 0 with no judge call;
                                    a reward with a failed judge vote is dropped; `passed` is added
@@ -44,7 +46,7 @@ from pathlib import Path
 from string import Template
 
 from p2c_task_re.grading import grade
-from p2c_task_re.stages.package import EXECUTABLE, GRADE_PY, PackageError, find_tasks
+from p2c_task_re.stages.package import EXECUTABLE, GRADE_PY, PackageError, find_tasks, strip_canary
 
 TEMPLATES = Path(__file__).resolve().with_name("templates") / "rewardkit"
 
@@ -95,6 +97,13 @@ def render(task_dir: Path | str, **settings: object) -> dict[str, bytes]:
     if rubric["task_id"] != task_dir.name:
         raise PackageError(f"{task_dir}: folder name and rubric task_id ({rubric['task_id']!r}) must agree")
     question = (tests_dir / "question.md").read_text(encoding="utf-8")
+    if question != strip_canary((task_dir / "instruction.md").read_text(encoding="utf-8")):
+        # a variant that cut instruction.md but kept the shipped question.md would show the judge what the
+        # solver was not given (the premises a definitions-only cut removed)
+        raise PackageError(
+            f"{tests_dir / 'question.md'} must be instruction.md without its canary line, exactly what "
+            "the solver is sent, so the judge grades against the same question"
+        )
     source = tomllib.loads((task_dir / "task.toml").read_text(encoding="utf-8"))
 
     prompt = (TEMPLATES / "judge_prompt.md").read_text(encoding="utf-8")

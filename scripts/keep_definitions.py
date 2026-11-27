@@ -4,10 +4,13 @@
         [--budget USD] [--rounds N] [--force]
 
 sources.json maps each task id to {"task": <dataset task folder>, "candidate": <run>/candidates/<id>/v<N>}
-(the file `hide_premises.py` reads). Each output folder is the task folder as shipped (same tests/, so the
-same rubric grades it) with the body of `# Background` cut down to what the contract below keeps. Nothing is
-written into the source folders. Unlike `hide_premises.py`, which swaps the whole Background for one line and
-so loses the definitions of the options a question asks about, this keeps every definition.
+(the file `hide_premises.py` reads). Each output folder is the task folder as shipped (same rubric and gold)
+with the body of `# Background` cut down to what the contract below keeps, and tests/question.md rewritten to
+the new instruction.md without its canary line, so the judge reads the question the solver gets and not the
+premises the cut removed (a repackaged rewardkit or oracle source is refused: its baked judge prompts would
+keep them). Nothing is written into the source folders. Unlike `hide_premises.py`, which swaps the whole
+Background for one line and so loses the definitions of the options a question asks about, this keeps every
+definition.
 
 The contract. The Background is cut to the minimum a solver needs to know what is being asked.
   kept     the system and conditions of the asked-about experiment; the definition of every intervention,
@@ -44,6 +47,7 @@ from p2c_task_re.gates.difficulty import _background, replace_background
 from p2c_task_re.ledger import Ledger
 from p2c_task_re.llm import LLMError, RoleSpec, complete
 from p2c_task_re.run import TASK_FILES
+from p2c_task_re.stages.package import strip_canary
 
 PRICE = {"input": 2.0, "output": 10.0}
 TAGGER = RoleSpec(provider="anthropic", model="claude-sonnet-5-5", price_per_mtok=PRICE)
@@ -268,7 +272,15 @@ def ask(spec, prompt, schema, ledger, role, tag) -> dict:
 CONTRACT_VERSION = "3de602d07e15"
 
 
+def refuse_repackaged(task: Path) -> None:
+    """A rewardkit or oracle task holds judge prompts with the uncut question set in; only question.md is
+    rewritten here, so its judge would still see the premises. Give the stages.package dataset instead."""
+    if baked := sorted(str(p) for p in (task / "tests").glob("*/judge_prompt.md")):
+        raise SystemExit(f"{task} is a repackaged task (it has {baked[0]}); give the stages.package dataset")
+
+
 def build_one(task_id: str, source: dict, work: Path, ledger: Ledger, rounds: int) -> dict:
+    refuse_repackaged(Path(source["task"]))
     cache = work / f"{task_id}.json"
     if cache.exists():
         cached = json.loads(cache.read_text(encoding="utf-8"))
@@ -443,6 +455,7 @@ def main(argv: list[str]) -> None:
         # a round that fails a mechanical check never beats one that passes; then fewest open issues, latest
         last = min(record["rounds"], key=lambda r: (bool(r["mechanical"]), len(r["issues"]), -r["n"]))
         task, target = Path(source["task"]), out / task_id
+        refuse_repackaged(task)
         shipped = (task / "instruction.md").read_text(encoding="utf-8")
         if target.exists():
             shutil.rmtree(target)
@@ -456,6 +469,7 @@ def main(argv: list[str]) -> None:
         assert new[_background(new).end() :] == shipped[_background(shipped).end() :], task_id
         assert new[: _background(new).start("body")] == shipped[: _background(shipped).start("body")], task_id
         (target / "instruction.md").write_text(new, encoding="utf-8")
+        (target / "tests" / "question.md").write_text(strip_canary(new), encoding="utf-8")
         body = _background(shipped).group("body").strip()
         counts = {a: sum(x["action"] == a for x in last["actions"]) for a in ("keep", "drop", "rewrite")}
         manifest.append(
